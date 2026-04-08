@@ -1,6 +1,7 @@
 <p align="center">
   <img src="./assets/banner.png" />
 </p>
+
 # SABER — Autonomous AI Penetration Testing Agent
 
 A production-grade, autonomous, AI-powered penetration testing and security automation platform.
