@@ -35,7 +35,21 @@ app.add_typer(config_app, name="config", help="Configuration")
 
 
 @app.callback(invoke_without_command=True)
-def main(ctx: typer.Context) -> None:
+def main(
+    ctx: typer.Context,
+    version: bool = typer.Option(
+        False,
+        "--version",
+        "-V",
+        help="Show version and exit.",
+        is_eager=True,
+    ),
+) -> None:
+    if version:
+        from saber_cli import __version__ as cli_version
+
+        typer.echo(f"saber {cli_version}")
+        raise typer.Exit(0)
     if ctx.invoked_subcommand is None:
         print_banner()
         _main_console.print(

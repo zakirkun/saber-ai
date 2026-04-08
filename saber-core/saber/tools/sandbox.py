@@ -53,10 +53,12 @@ class Sandbox:
 
     def save_tool_output(self, tool_name: str, output: str, suffix: str = ".txt") -> Path:
         """Save raw tool output to the output/ directory."""
+        import re
         from datetime import datetime, timezone
 
         ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-        filename = f"{tool_name}_{ts}{suffix}"
+        safe = re.sub(r'[^A-Za-z0-9._-]+', "_", tool_name.strip())[:120] or "tool"
+        filename = f"{safe}_{ts}{suffix}"
         return self.write(f"output/{filename}", output)
 
     def save_screenshot(self, name: str, data: bytes) -> Path:

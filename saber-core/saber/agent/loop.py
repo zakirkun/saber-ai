@@ -252,7 +252,6 @@ class AgentLoop:
 
         decision = await self.decision.decide_next_action(ctx)
         result.action = decision.action_type
-        result.tool = decision.tool
 
         if not decision.command and decision.action_type != "skill":
             self.supervision.record_no_tool()
@@ -271,7 +270,16 @@ class AgentLoop:
         else:
             self.supervision.record_tool_call()
 
-        tool_name = decision.tool or decision.command.split()[0] if decision.command else "unknown"
+        if decision.action_type == "skill" and decision.skill:
+            tool_name = decision.skill.name
+        elif decision.tool:
+            tool_name = decision.tool
+        elif decision.command and decision.command.strip():
+            tool_name = decision.command.strip().split()[0]
+        else:
+            tool_name = "unknown"
+
+        result.tool = tool_name
 
         if decision.command:
             is_dup, count = self.dedup.is_duplicate(
@@ -372,7 +380,7 @@ class AgentLoop:
 
         if self.fp_engine:
             fp_result = await self.fp_engine.analyze(
-                decision.tool or "unknown", result.output, fp_context
+                result.tool or "unknown", result.output, fp_context
             )
             if fp_result.is_fp and fp_result.confidence >= self.config.agent.fp_threshold:
                 self._emit(f"[FP] Filtered: {fp_result.reason} (conf={fp_result.confidence:.2f})")
@@ -380,7 +388,7 @@ class AgentLoop:
                 return
 
         extracted = await self._extract_findings(
-            decision.tool or "unknown", result.output
+            result.tool or "unknown", result.output
         )
         for finding in extracted:
             if self.fp_engine and self.fp_engine.is_duplicate(finding, self.session.findings):
