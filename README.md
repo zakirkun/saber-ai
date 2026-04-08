@@ -12,6 +12,12 @@ saber-ai/
     └── containers/       Dockerfile, entrypoint, Caido bootstrap, SearXNG template
 ```
 
+## Preview
+<p align="center">
+  <img src="./assets/cli.png" />
+</p>
+
+
 ## Prerequisites
 
 | Dependency       | Minimum Version | Notes                                              |

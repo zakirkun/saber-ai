@@ -13,6 +13,8 @@ from textual.widgets import Footer, Header, Input, RichLog, Static
 
 from saber_cli.runtime.bootstrap import SaberRuntime, build_saber_runtime
 from saber_cli.runtime.repl_handlers import handle_repl_meta_line
+from saber.tools.sandbox import Sandbox
+from saber_cli.tui.modals.file_explorer import FileExplorerModal
 from saber_cli.tui.panels.checklist_panel import ChecklistPanel
 from saber_cli.tui.panels.input_panel import InputPanel
 from saber_cli.tui.panels.memory_panel import MemoryPanel
@@ -76,6 +78,7 @@ class SaberApp(App[None]):
         ("ctrl+l", "clear", "Clear log"),
         ("ctrl+s", "save_session", "Save session"),
         ("ctrl+r", "refresh_panels", "Refresh HUD"),
+        ("ctrl+w", "open_file_explorer", "File Explorer"),
     ]
 
     def __init__(
@@ -118,6 +121,11 @@ class SaberApp(App[None]):
             "Refresh HUD",
             "Reload workspace tree and engagement state",
             self.action_refresh_panels,
+        )
+        yield SystemCommand(
+            "File Explorer",
+            "Browse and edit sandbox workspace files",
+            self.action_open_file_explorer,
         )
 
     def _append_output(self, text: str) -> None:
@@ -275,3 +283,13 @@ class SaberApp(App[None]):
 
     def action_refresh_panels(self) -> None:
         self._refresh_dashboard()
+
+    def action_open_file_explorer(self) -> None:
+        if not self._runtime:
+            self.query_one(OutputPanel).write(
+                "[red]No workspace available — start a session first.[/red]"
+            )
+            return
+        sandbox = Sandbox(self._runtime.config, self._runtime.session.id)
+        sandbox.initialize()
+        self.push_screen(FileExplorerModal(sandbox))
