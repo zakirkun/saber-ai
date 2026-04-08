@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sinkronkan semver dari file VERSION di root repo ke saber/_version.py dan kedua pyproject.toml."""
+"""Sync the semver in the repository root VERSION file to saber/_version.py and both pyproject.toml files."""
 
 from __future__ import annotations
 

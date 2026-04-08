@@ -265,18 +265,27 @@ class DockerExecutor:
                 return False
 
     async def exec(self, command: str, timeout: int | None = None) -> ExecResult:
-        """Execute a command inside the container with failure tracking."""
+        """Execute a command inside the Kali sandbox container (never on the host)."""
+        stripped = (command or "").strip()
+        if not stripped:
+            logger.info("docker_exec_skipped", reason="empty_command")
+            return ExecResult(
+                exit_code=0,
+                stdout="[SANDBOX] Empty command skipped (nothing sent to Docker).\n",
+                stderr="",
+            )
+
         if self._container is None:
             await self.ensure_container()
 
         effective_timeout = timeout or self.timeout
-        logger.info("docker_exec", command=command[:200], timeout=effective_timeout)
+        logger.info("docker_exec", command=stripped[:200], timeout=effective_timeout)
 
         try:
             result = await asyncio.wait_for(
                 asyncio.to_thread(
                     self._container.exec_run,
-                    ["bash", "-c", command],
+                    ["bash", "-lc", stripped],
                     workdir="/workspace",
                     demux=True,
                 ),
@@ -291,7 +300,7 @@ class DockerExecutor:
             return ExecResult(exit_code=result.exit_code, stdout=stdout, stderr=stderr)
 
         except asyncio.TimeoutError:
-            logger.warning("docker_exec_timeout", command=command[:100])
+            logger.warning("docker_exec_timeout", command=stripped[:100])
             self._health.consecutive_failures += 1
             return ExecResult(exit_code=-1, stdout="", stderr="Command timed out", timed_out=True)
 
@@ -307,20 +316,24 @@ class DockerExecutor:
 
                 recovered = await self._auto_recover()
                 if recovered:
-                    return await self.exec(command, timeout)
+                    return await self.exec(stripped, timeout)
                 return ExecResult(exit_code=-2, stdout="", stderr=f"Container lost and recovery failed: {error_str}")
 
             return ExecResult(exit_code=-1, stdout="", stderr=error_str)
 
     async def exec_stream(self, command: str) -> AsyncIterator[str]:
         """Execute a command and stream output line by line."""
+        stripped = (command or "").strip()
+        if not stripped:
+            return
+
         if self._container is None:
             await self.ensure_container()
 
         exec_handle = await asyncio.to_thread(
             self._container.client.api.exec_create,
             self._container.id,
-            ["bash", "-c", command],
+            ["bash", "-lc", stripped],
             workdir="/workspace",
         )
 

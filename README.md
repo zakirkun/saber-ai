@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.png" />
+  <img src="./assets/banner.png" />
 </p>
 # SABER — Autonomous AI Penetration Testing Agent
 

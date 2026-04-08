@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -12,6 +13,37 @@ from saber.skills.loader import SkillDefinition, SkillStep
 from saber.tools.docker import DockerExecutor, ExecResult
 
 logger = structlog.get_logger()
+
+# Fenced shell blocks in Markdown playbooks (md_* skills ship with steps=[]).
+_SHELL_BLOCK_RE = re.compile(
+    r"```(?:bash|sh|shell|zsh|console)\s*\r?\n(.*?)```",
+    re.DOTALL | re.IGNORECASE,
+)
+
+_MAX_MARKDOWN_BLOCKS = 3
+_MAX_MARKDOWN_SCRIPT_CHARS = 16_000
+
+
+def _shell_blocks_from_markdown(md: str) -> list[str]:
+    blocks: list[str] = []
+    for m in _SHELL_BLOCK_RE.finditer(md):
+        body = (m.group(1) or "").strip()
+        if body:
+            blocks.append(body)
+        if len(blocks) >= _MAX_MARKDOWN_BLOCKS:
+            break
+    return blocks
+
+
+def _env_preamble(variables: dict[str, str]) -> str:
+    """Export common vars so playbook snippets see target context inside the container."""
+    lines = ["cd /workspace 2>/dev/null || true"]
+    for key, raw in variables.items():
+        if raw is None or str(raw).strip() == "":
+            continue
+        env_key = re.sub(r"[^a-zA-Z0-9_]", "_", str(key)).upper()
+        lines.append(f"export {env_key}={shlex.quote(str(raw))}")
+    return "\n".join(lines) + "\n"
 
 
 @dataclass
@@ -58,11 +90,65 @@ class SkillExecutor:
     ) -> SkillResult:
         result = SkillResult(skill_name=skill.name)
 
+        await self.docker.ensure_container()
+
+        if not skill.steps and (skill.playbook_md or skill.thinking_hints):
+            md = (skill.playbook_md or skill.thinking_hints or "").strip()
+            blocks = _shell_blocks_from_markdown(md)
+            if not blocks:
+                result.combined_output = (
+                    "[SANDBOX] Markdown playbook has no ```bash / ```sh fenced block — "
+                    "nothing executed in Docker. Use YAML skills with `steps` or add a shell block.\n\n"
+                    + md[:6000]
+                )
+                result.success = False
+                return result
+
+            for i, block in enumerate(blocks):
+                interpolated = self._interpolate(block, variables)
+                script = _env_preamble(variables) + interpolated
+                if len(script) > _MAX_MARKDOWN_SCRIPT_CHARS:
+                    script = script[:_MAX_MARKDOWN_SCRIPT_CHARS] + "\n# ... saber: truncated ...\n"
+                logger.info(
+                    "md_playbook_docker_exec",
+                    skill=skill.name,
+                    block=i + 1,
+                    script_chars=len(script),
+                )
+                exec_result = await self.docker.exec(script, timeout=900)
+                step_result = StepResult(
+                    step_id=f"md_shell_{i + 1}",
+                    tool="markdown_playbook",
+                    command=script[:400] + ("..." if len(script) > 400 else ""),
+                    exit_code=exec_result.exit_code,
+                    stdout=exec_result.stdout,
+                    stderr=exec_result.stderr,
+                    timed_out=exec_result.timed_out,
+                )
+                result.steps.append(step_result)
+
+                if step_result.exit_code != 0 and not step_result.timed_out:
+                    logger.warning(
+                        "skill_step_failed",
+                        skill=skill.name,
+                        step=step_result.step_id,
+                        exit_code=step_result.exit_code,
+                    )
+
+                out = step_result.stdout
+                if step_result.stderr:
+                    out = (out + "\n" + step_result.stderr).strip() + "\n" if out else step_result.stderr
+                if out:
+                    result.combined_output += f"\n--- {step_result.step_id} ---\n{out}\n"
+
+            result.success = all(s.exit_code == 0 for s in result.steps)
+            return result
+
         for step in skill.steps:
             step_result = await self._execute_step(step, variables, tool_registry)
             result.steps.append(step_result)
 
-            if step_result.exit_code != 0 and not step_result.timed_out:
+            if step_result.exit_code != 0 and not step_result.timed_out and not step_result.action:
                 logger.warning(
                     "skill_step_failed",
                     skill=skill.name,
@@ -70,10 +156,18 @@ class SkillExecutor:
                     exit_code=step_result.exit_code,
                 )
 
-            if step_result.stdout:
-                result.combined_output += f"\n--- {step.id} ---\n{step_result.stdout}\n"
+            out = step_result.stdout
+            if step_result.stderr:
+                out = (out + "\n" + step_result.stderr).strip() + "\n" if out else step_result.stderr
+            if out:
+                result.combined_output += f"\n--- {step.id} ---\n{out}\n"
 
-        result.success = all(s.exit_code == 0 for s in result.steps)
+        if result.steps:
+            result.success = all(s.exit_code == 0 or bool(s.action) for s in result.steps)
+        else:
+            result.success = False
+            result.combined_output = "[SANDBOX] Skill has no steps.\n"
+
         return result
 
     async def _execute_step(
@@ -93,22 +187,33 @@ class SkillExecutor:
                 action=step.action,
             )
 
-        command = step.tool
+        tool = (step.tool or "").strip()
+        command = tool
         if step.args:
             args = self._interpolate(step.args, variables)
-            command = f"{step.tool} {args}"
+            command = f"{tool} {args}".strip() if tool else args.strip()
 
-        if tool_registry:
-            resolved = tool_registry.resolve_command(step.tool, step.args, variables)
+        if tool_registry and tool:
+            resolved = tool_registry.resolve_command(tool, step.args, variables)
             if resolved:
                 command = resolved
+
+        if not (command or "").strip():
+            return StepResult(
+                step_id=step.id,
+                tool=tool,
+                command="",
+                exit_code=0,
+                stdout="[SANDBOX] Skipped empty step (no tool/command).\n",
+                stderr="",
+            )
 
         logger.info("skill_step_exec", step=step.id, command=command[:200])
         exec_result: ExecResult = await self.docker.exec(command, timeout=step.timeout)
 
         return StepResult(
             step_id=step.id,
-            tool=step.tool,
+            tool=tool or "bash",
             command=command,
             exit_code=exec_result.exit_code,
             stdout=exec_result.stdout,
