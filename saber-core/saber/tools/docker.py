@@ -142,7 +142,24 @@ class DockerExecutor:
 
     async def ensure_container(self) -> None:
         """Start or connect to the sandbox container with health checks."""
+        import docker.errors
+
         client = self._get_client()
+
+        # Prefer an already-created container (e.g. `docker compose up`) even when the
+        # local tag `kali_image` differs from Compose's project image name — avoids redundant builds.
+        try:
+            self._container = await asyncio.to_thread(
+                client.containers.get, self.container_name
+            )
+            if self._container.status != "running":
+                await asyncio.to_thread(self._container.start)
+                logger.info("container_started", name=self.container_name)
+            await self._health_check()
+            return
+        except docker.errors.NotFound:
+            pass
+
         await self._ensure_image(client)
 
         try:
@@ -152,7 +169,7 @@ class DockerExecutor:
             if self._container.status != "running":
                 await asyncio.to_thread(self._container.start)
                 logger.info("container_started", name=self.container_name)
-        except Exception:
+        except docker.errors.NotFound:
             self._workspace.mkdir(parents=True, exist_ok=True)
             self._container = await asyncio.to_thread(
                 client.containers.run,

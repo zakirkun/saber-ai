@@ -66,6 +66,27 @@ class SkillResult:
     combined_output: str = ""
 
 
+def _format_step_block(step_id: str, sr: StepResult) -> str:
+    """Human-readable block: step header, shell command line, stdout/stderr."""
+    lines: list[str] = [f"\n--- {step_id} ---"]
+    if sr.command:
+        lines.append(f"$ {sr.command}")
+    out = (sr.stdout or "").rstrip()
+    err = (sr.stderr or "").rstrip()
+    if out:
+        lines.append(out)
+    if err:
+        lines.append("[stderr]")
+        lines.append(err)
+    if sr.timed_out:
+        lines.append("[timed out]")
+    if len(lines) == 1:
+        lines.append((sr.stdout or "(no output)").strip() or "(no output)")
+    elif sr.command and not out and not err and not sr.timed_out:
+        lines.append("(no stdout/stderr)")
+    return "\n".join(lines) + "\n"
+
+
 class SkillExecutor:
     """Executes a skill's steps sequentially in the Docker sandbox."""
 
@@ -135,11 +156,7 @@ class SkillExecutor:
                         exit_code=step_result.exit_code,
                     )
 
-                out = step_result.stdout
-                if step_result.stderr:
-                    out = (out + "\n" + step_result.stderr).strip() + "\n" if out else step_result.stderr
-                if out:
-                    result.combined_output += f"\n--- {step_result.step_id} ---\n{out}\n"
+                result.combined_output += _format_step_block(step_result.step_id, step_result)
 
             result.success = all(s.exit_code == 0 for s in result.steps)
             return result
@@ -156,11 +173,7 @@ class SkillExecutor:
                     exit_code=step_result.exit_code,
                 )
 
-            out = step_result.stdout
-            if step_result.stderr:
-                out = (out + "\n" + step_result.stderr).strip() + "\n" if out else step_result.stderr
-            if out:
-                result.combined_output += f"\n--- {step.id} ---\n{out}\n"
+            result.combined_output += _format_step_block(step.id, step_result)
 
         if result.steps:
             result.success = all(s.exit_code == 0 or bool(s.action) for s in result.steps)
@@ -176,15 +189,18 @@ class SkillExecutor:
         variables: dict[str, str],
         tool_registry: Any = None,
     ) -> StepResult:
-        if step.action:
+        raw_action = (step.action or "").strip()
+        action_lower = raw_action.lower()
+        # `action: exec` means run tool/args in Docker; other actions are planner hints only.
+        if raw_action and action_lower != "exec":
             return StepResult(
                 step_id=step.id,
                 tool="",
                 command="",
                 exit_code=0,
-                stdout=f"[action:{step.action}]",
+                stdout=f"[action:{raw_action}]",
                 stderr="",
-                action=step.action,
+                action=raw_action,
             )
 
         tool = (step.tool or "").strip()

@@ -13,6 +13,16 @@ from saber.config import SaberConfig
 Emit = Callable[[str], None]
 
 
+def _resolve_compose_from_install_tree() -> Path | None:
+    """Find docker/docker-compose.yml by walking up from this module (editable / dev installs)."""
+    here = Path(__file__).resolve()
+    for base in [here.parent, *here.parents]:
+        cand = base / "docker" / "docker-compose.yml"
+        if cand.is_file():
+            return cand
+    return None
+
+
 def resolve_compose_file(config: SaberConfig) -> Path | None:
     """Return path to docker-compose.yml, or None if not found."""
     env = (os.environ.get("SABER_DOCKER_COMPOSE") or "").strip()
@@ -30,7 +40,51 @@ def resolve_compose_file(config: SaberConfig) -> Path | None:
         cand = base / "docker" / "docker-compose.yml"
         if cand.is_file():
             return cand
-    return None
+    return _resolve_compose_from_install_tree()
+
+
+def _service_names_from_compose_ps_json(stdout: str) -> set[str]:
+    """Parse `docker compose ps --format json` output (single JSON array/object or NDJSON)."""
+    raw = stdout.strip()
+    if not raw:
+        return set()
+    out: set[str] = set()
+
+    def add_from_obj(obj: object) -> None:
+        if not isinstance(obj, dict):
+            return
+        svc = obj.get("Service") or obj.get("service")
+        if svc:
+            out.add(str(svc))
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        data = None
+
+    if data is not None:
+        if isinstance(data, list):
+            for item in data:
+                add_from_obj(item)
+            return out
+        if isinstance(data, dict):
+            add_from_obj(data)
+            return out
+
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, list):
+            for item in obj:
+                add_from_obj(item)
+        else:
+            add_from_obj(obj)
+    return out
 
 
 def _compose_run(
@@ -82,19 +136,7 @@ def _running_services(project_dir: Path, compose_basename: str) -> set[str]:
     )
     if r.returncode != 0 or not r.stdout.strip():
         return set()
-    out: set[str] = set()
-    for line in r.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        svc = obj.get("Service")
-        if svc:
-            out.add(str(svc))
-    return out
+    return _service_names_from_compose_ps_json(r.stdout)
 
 
 def ensure_compose_stack(

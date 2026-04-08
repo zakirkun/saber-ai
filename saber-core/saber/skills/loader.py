@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import structlog
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from ruamel.yaml import YAML
 
 logger = structlog.get_logger()
@@ -45,6 +45,41 @@ class SkillDefinition(BaseModel):
     playbook_md: str = ""
     fp_rules: list[FPRule] = Field(default_factory=list)
     source_path: str = ""
+
+    @field_validator("phase", mode="before")
+    @classmethod
+    def _phase_list(cls, v: Any) -> list[str]:
+        if v is None:
+            return []
+        if isinstance(v, str):
+            s = v.strip()
+            return [s] if s else []
+        if isinstance(v, list):
+            return [str(x).strip() for x in v if str(x).strip()]
+        return []
+
+    @field_validator("thinking_hints", mode="before")
+    @classmethod
+    def _thinking_hints_str(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, str):
+            return v
+        if isinstance(v, list):
+            return "\n".join(str(x) for x in v)
+        return str(v)
+
+    @field_validator("keywords", "tags", "modes", mode="before")
+    @classmethod
+    def _str_list_items(cls, v: Any) -> list[str]:
+        if v is None:
+            return []
+        if isinstance(v, str):
+            s = v.strip()
+            return [s] if s else []
+        if isinstance(v, list):
+            return [str(x) for x in v]
+        return []
 
 
 class SkillLoader:

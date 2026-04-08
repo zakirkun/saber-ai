@@ -7,6 +7,8 @@ services:
     build:
       context: ./containers
       dockerfile: Dockerfile
+    # Same tag as saber-core config `docker.kali_image` (default saber-kali:latest)
+    image: saber-kali:latest
     container_name: saber-kali
     privileged: true
     network_mode: host
