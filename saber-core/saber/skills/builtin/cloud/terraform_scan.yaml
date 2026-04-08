@@ -1,0 +1,45 @@
+name: terraform_scan
+version: "1.0"
+description: "Scan Terraform and IaC files for security misconfigurations and hardcoded secrets"
+author: SABER Team
+tags: [cloud, iac, terraform, devsecops, scanning]
+keywords: [terraform, iac, trivy, semgrep, infrastructure as code, security scan, devsecops]
+phase: RECON
+modes: [PENTEST, CLOUD]
+
+inputs:
+  - name: target
+    description: Base API URL.
+    required: true
+
+tools:
+  - trivy
+  - semgrep
+
+steps:
+  - id: step_1
+    description: "Scan IaC files with Trivy for known misconfiguration patterns and CVEs"
+    tool: trivy
+    action: exec
+    args: "config --severity HIGH,CRITICAL --format json --output /workspace/output/trivy_iac_scan.json /workspace/iac/"
+    timeout: 180
+
+  - id: step_2
+    description: "Run Semgrep with Terraform security rulesets for deep static analysis"
+    tool: semgrep
+    action: exec
+    args: "--config p/terraform --json --output /workspace/output/semgrep_terraform.json /workspace/iac/"
+    timeout: 180
+
+  - id: step_3
+    description: "Scan for hardcoded secrets and credentials embedded in IaC files"
+    tool: trivy
+    action: exec
+    args: "fs --scanners secret --format json --output /workspace/output/trivy_iac_secrets.json /workspace/iac/"
+    timeout: 120
+
+thinking_hints:
+  - "Pay attention to overly permissive security groups (0.0.0.0/0), unencrypted resources, and public access settings."
+  - "Hardcoded AWS keys, database passwords, and API tokens in .tf files are critical findings."
+
+fp_rules: []

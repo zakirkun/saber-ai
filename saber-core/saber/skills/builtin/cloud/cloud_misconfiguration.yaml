@@ -1,0 +1,45 @@
+name: cloud_misconfiguration
+version: "1.0"
+description: "Audit cloud infrastructure for security misconfigurations across AWS, Azure, and GCP"
+author: SABER Team
+tags: [cloud, misconfiguration, audit, compliance, multi-cloud]
+keywords: [cloud audit, misconfiguration, scoutsuite, cloudsploit, aws, azure, gcp, compliance]
+phase: RECON
+modes: [PENTEST, CLOUD]
+
+inputs:
+  - name: target
+    description: Base API URL.
+    required: true
+
+tools:
+  - scoutsuite
+  - cloudsploit
+
+steps:
+  - id: step_1
+    description: "Run ScoutSuite to perform comprehensive cloud security audit with HTML report"
+    tool: scoutsuite
+    action: exec
+    args: "--provider aws --report-dir /workspace/output/scoutsuite_report --no-browser"
+    timeout: 300
+
+  - id: step_2
+    description: "Run CloudSploit for additional misconfiguration checks and compliance scanning"
+    tool: cloudsploit
+    action: exec
+    args: "scan --config /workspace/config/cloudsploit.json --json /workspace/output/cloudsploit_results.json"
+    timeout: 300
+
+  - id: step_3
+    description: "Extract high-severity findings into a summary for quick review"
+    tool: bash
+    action: exec
+    args: "-c 'cat /workspace/output/cloudsploit_results.json | python3 -c \"import sys,json; data=json.load(sys.stdin); high=[f for f in data if f.get(\\\"status\\\")==\\\"FAIL\\\"]; open(\\\"/workspace/output/cloud_misconfig_summary.json\\\",\\\"w\\\").write(json.dumps(high,indent=2))\"'"
+    timeout: 60
+
+thinking_hints:
+  - "Focus on publicly exposed resources, overly permissive IAM policies, and unencrypted storage."
+  - "Cross-reference ScoutSuite and CloudSploit findings for high-confidence misconfigurations."
+
+fp_rules: []

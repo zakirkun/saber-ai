@@ -1,0 +1,44 @@
+name: drupal_scan
+version: "1.0"
+description: Detect Drupal version and test for Drupalgeddon and other known CVEs.
+author: SABER Team
+tags: [cms, drupal, vulnerability-scan, drupalgeddon]
+keywords: [drupal, drupalgeddon, cve-2018-7600, cve-2019-6340, nuclei, httpx]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY]
+inputs:
+  - name: target
+    description: Target URL or domain.
+    required: true
+tools: [nuclei, httpx]
+steps:
+  - id: step_1
+    description: Fingerprint Drupal version via CHANGELOG.txt, README.txt, and meta generator tag.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}/CHANGELOG.txt\n{{target}}/core/CHANGELOG.txt\n{{target}}/README.txt\n{{target}}/core/INSTALL.txt' | httpx -silent -status-code -content-length -title -o /workspace/output/drupal_fingerprint.txt"
+    timeout: 60
+
+  - id: step_2
+    description: Run nuclei Drupalgeddon and Drupal-specific CVE templates.
+    tool: nuclei
+    action: exec
+    args: "nuclei -u {{target}} -tags drupal,drupalgeddon -severity medium,high,critical -o /workspace/output/nuclei_drupal_results.txt"
+    timeout: 300
+
+  - id: step_3
+    description: Test for exposed Drupal admin paths and user registration status.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}/user/login\n{{target}}/admin\n{{target}}/user/register\n{{target}}/node/1' | httpx -silent -status-code -title -follow-redirects -o /workspace/output/drupal_admin_paths.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Drupalgeddon2 (CVE-2018-7600) allows unauthenticated RCE on Drupal 7.x < 7.58 and 8.x < 8.3.9."
+  - "CHANGELOG.txt is often left accessible and reveals exact Drupal version."
+
+fp_rules:
+  - pattern: "drupal.*version"
+    action: verify
+  - pattern: "SA-CORE-"
+    action: verify

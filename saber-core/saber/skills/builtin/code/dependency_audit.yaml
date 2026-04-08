@@ -1,0 +1,51 @@
+name: dependency_audit
+version: "1.0"
+description: "Check project dependencies for known vulnerabilities"
+author: SABER Team
+tags: [code, dependencies, sca, vulnerabilities]
+keywords: [dependencies, vulnerable, cve, trivy, retire, sca, supply chain, npm, pip]
+phase: [ANALYZE]
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    type: string
+    description: "Repository URL or local path."
+    required: true
+
+tools:
+  - trivy
+  - retire
+
+steps:
+  - id: trivy_fs_scan
+    description: "Scan filesystem for vulnerable dependencies with Trivy"
+    tool: trivy
+    action: exec
+    args: "fs --scanners vuln --format json --output /workspace/output/trivy_deps.json {{target}}"
+    timeout: 600
+
+  - id: retire_js_scan
+    description: "Scan JavaScript dependencies for known vulnerabilities"
+    tool: retire
+    action: exec
+    args: "--path {{target}} --outputformat json --outputpath /workspace/output/retire_results.json"
+    timeout: 300
+
+  - id: summarize
+    description: "Generate dependency vulnerability summary"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== Trivy ===\"; cat /workspace/output/trivy_deps.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"Total vulns: {sum(len(r.get(\\\\\\\"Vulnerabilities\\\\\\\",[])) for r in d.get(\\\\\\\"Results\\\\\\\",[])) if isinstance(d,dict) else 0}\\\")\" ; echo \"=== Retire.js ===\"; cat /workspace/output/retire_results.json' > /workspace/output/dependency_audit_summary.txt"
+    timeout: 30
+
+thinking_hints:
+  - "Prioritize CRITICAL and HIGH severity CVEs with known exploits."
+  - "Check if vulnerable versions are actually reachable in the dependency tree."
+  - "Look for package.json, requirements.txt, Gemfile, go.mod, pom.xml as entry points."
+
+fp_rules:
+  - pattern: "devDependencies"
+    action: lower_severity
+  - pattern: "no fix available"
+    action: mark_as_informational

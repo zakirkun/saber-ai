@@ -1,0 +1,49 @@
+name: cdn_detection
+version: "1.0"
+description: "Detect CDN provider and attempt to find the origin IP behind the CDN"
+author: SABER Team
+tags: [recon, cdn, origin-ip, cloudflare, akamai, infrastructure]
+keywords: [cdn detection, origin ip, cloudflare bypass, cdn fingerprint, real ip]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - cut-cdn
+  - httpx
+
+steps:
+  - id: step_1
+    description: "Detect CDN provider via httpx header and CNAME analysis"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -cdn -cname -json -silent -o /workspace/output/cdn_httpx.json"
+    timeout: 120
+
+  - id: step_2
+    description: "Attempt to resolve origin IP behind CDN using cut-cdn"
+    tool: cut-cdn
+    action: exec
+    args: "-i {{target}} -o /workspace/output/origin_ips.txt"
+    timeout: 180
+
+  - id: step_3
+    description: "Validate discovered origin IPs by probing directly"
+    tool: httpx
+    action: exec
+    args: "-l /workspace/output/origin_ips.txt -silent -status-code -title -H 'Host: {{target}}' -o /workspace/output/origin_validated.txt"
+    timeout: 120
+
+thinking_hints:
+  - "Check DNS history, mail server IPs, and SPF records — they often leak the real origin IP."
+  - "If origin is found, verify it serves the same content as the CDN-fronted domain to confirm the bypass."
+
+fp_rules:
+  - pattern: "No CDN detected"
+    action: verify
+  - pattern: "all IPs belong to CDN"
+    action: verify

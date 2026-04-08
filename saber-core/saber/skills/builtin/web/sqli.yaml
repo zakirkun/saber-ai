@@ -1,0 +1,50 @@
+name: sql_injection_detection
+version: "1.0"
+description: "Detect SQL injection vulnerabilities using multiple techniques"
+author: saber-core
+tags: [web, injection, sqli, owasp-top10]
+keywords: [sqli, sql injection, database error, blind injection, sql]
+phase: [ANALYZE, EXPLOIT]
+modes: [PENTEST, BUG_BOUNTY, GRAY, CTF]
+
+inputs:
+  - name: target_url
+    type: string
+    required: true
+  - name: parameter
+    type: string
+    required: false
+
+tools:
+  - sqlmap
+  - ghauri
+
+steps:
+  - id: fingerprint
+    description: "Fingerprint database type and enumerate databases"
+    tool: sqlmap
+    args: "-u {target_url} --dbs --batch --level=3 --risk=2 --output-dir=/workspace/output/sqlmap"
+    timeout: 600
+
+  - id: blind_detection
+    description: "Detect blind SQLi via time-based payloads"
+    tool: ghauri
+    args: "-u {target_url} --dbs --batch"
+    timeout: 600
+
+  - id: false_positive_check
+    description: "Verify findings are not false positives"
+    action: fp_check
+
+thinking_hints: |
+  Before running SQLi tools, analyze the target URL and parameter context.
+  Consider the application framework, database hints in error messages,
+  and whether WAF evasion techniques are needed.
+
+fp_rules:
+  - pattern: "connection timeout"
+    action: retry_with_different_payload
+  - pattern: "blocked by WAF"
+    action: apply_evasion_and_retry
+  - pattern: "all tested parameters do not appear to be injectable"
+    action: mark_as_not_vulnerable

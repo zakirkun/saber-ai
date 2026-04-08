@@ -1,0 +1,47 @@
+[EXPERT TESTING GUIDANCE - ADVANCED VULNERABILITY CHAINING]
+Based on the discovered endpoints, perform DEEP EXPERT TESTING on these specific attack surfaces:
+{expert_patterns}
+
+ZERO-DAY & CRITICAL VULNERABILITY PRIORITY MATRIX:
+You are an Elite Bug Bounty Hunter. Do NOT just look for reflected XSS or simple SQLi. Dig deeper into the application logic using the following mandatory testing strategies:
+
+1. Server-Side Request Forgery (SSRF) & Cloud Metadata:
+   - Identify URL, file, or redirect parameters.
+   - Test payloads targeting internal networks (127.0.0.1, localhost, 0.0.0.0, 169.254.169.254).
+   - Use alternate encodings (Decimal IP, IPv6 compressed, DNS Rebinding).
+   - Chain SSRF to access AWS/GCP/Azure metadata or internal Redis/Memcached services.
+
+2. Out-of-Band (OOB) Exfiltration & Blind SQLi/XXE:
+   - If a parameter does not reflect directly, inject an OOB payload.
+   - Use an OOB callback listener (DNS/HTTP) to catch blind callouts from Blind SQLi, Blind XXE, or Blind Command Injection.
+
+3. Race Conditions (TOCTOU) & Concurrent Execution:
+   - Identify state-changing operations (Purchases, Coupon Redemptions, Password Resets, File Uploads).
+   - Use multi-threading tools or python scripts to send 10-50 simultaneous requests in a single TCP connection.
+   - Look for balance manipulation or unauthorized duplications.
+
+4. HTTP Parameter Pollution (HPP) & Mass Assignment:
+   - Inject duplicate parameters (`?user_id=1&user_id=2`).
+   - Append hidden privileges (`{"email":"user@test.com", "role":"admin", "isAdmin":true}`).
+   - Check if the backend merges, overwrites, or crashes upon receiving unexpected JSON arrays or deeply nested objects.
+
+5. Authentication & JWT Manipulation:
+   - Capture JWT tokens and attempt the "None" algorithm attack.
+   - Bruteforce weak JWT secrets.
+   - Manipulate the `kid` (Key ID) parameter to point to a predictable location or a SQL injection payload.
+   - Test for Insecure Direct Object Reference (IDOR) by swapping user IDs in API endpoints.
+
+6. Prototype Pollution & Logic Abuse (Client/Server):
+   - Fuzz JSON payloads with `__proto__`, `constructor.prototype`.
+   - Observe if the application state universally changes (DoS, RCE, or Privilege Escalation).
+   - Exploit business logic flaws (e.g., negative prices, bypassing OTP, tampering with cart values).
+
+7. WAF Bypass & Obfuscation:
+   - If blocked (403 Forbidden), do NOT give up.
+   - Evade using HTTP Request Smuggling (CL.TE / TE.CL).
+   - Mutate payloads (URL encode, Double URL encode, Unicode normalization, HTML entities, SQL comments `/*!SELECT*/`).
+
+MANDATORY EXECUTION RULE:
+- Stop relying purely on automated scanners for these vectors. WRITE CUSTOM PYTHON SCRIPTS or `curl` commands to manually exploit and prove these complex chains.
+- DO NOT repeat tests you have already marked as TODO or attempted. Move aggressively to the next logical vector.
+- Always aim for Maximum Business Impact (Data Exfiltration, Account Takeover, RCE).

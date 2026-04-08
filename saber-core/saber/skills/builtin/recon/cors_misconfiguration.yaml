@@ -1,0 +1,49 @@
+name: cors_misconfiguration
+version: "1.0"
+description: "Test CORS headers for misconfigurations that allow cross-origin data theft"
+author: SABER Team
+tags: [recon, cors, misconfiguration, web, headers, security]
+keywords: [cors, cross-origin, cors misconfiguration, access-control, origin header]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - corsy
+  - httpx
+
+steps:
+  - id: step_1
+    description: "Scan target for CORS misconfigurations with corsy"
+    tool: corsy
+    action: exec
+    args: "-u {{target}} -o /workspace/output/corsy_results.json"
+    timeout: 120
+
+  - id: step_2
+    description: "Probe CORS headers with reflected origin test"
+    tool: curl
+    action: exec
+    args: "-sI -H 'Origin: https://evil.com' {{target}} | grep -i 'access-control' > /workspace/output/cors_reflected.txt"
+    timeout: 60
+
+  - id: step_3
+    description: "Test null origin and wildcard CORS configurations"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -H 'Origin: null' -silent -json -o /workspace/output/cors_null_test.json"
+    timeout: 120
+
+thinking_hints:
+  - "A reflected Origin header with Access-Control-Allow-Credentials: true is a critical vulnerability."
+  - "Test with subdomains, null origin, and protocol downgrade (http vs https) to find edge cases."
+
+fp_rules:
+  - pattern: "Access-Control-Allow-Origin: *"
+    action: verify
+  - pattern: "no CORS headers"
+    action: verify

@@ -1,0 +1,45 @@
+name: executive_summary
+version: "1.0"
+description: "Generate executive summary from session findings for stakeholders"
+author: SABER Team
+tags: [report, executive, summary, findings, stakeholder]
+keywords: [executive summary, report, findings summary, management, stakeholder, overview]
+phase: [REPORT]
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM]
+
+inputs:
+  - name: target
+    type: string
+    description: "Session ID or path to findings data."
+    required: true
+
+tools: []
+
+steps:
+  - id: collect_findings
+    description: "Gather all findings from the engagement session"
+    tool: ai
+    action: generate
+    args: "Collect and categorize all findings from the session for {{target}}. Group by severity (Critical, High, Medium, Low, Informational). Count total findings per category."
+    timeout: 120
+
+  - id: generate_summary
+    description: "Generate executive summary suitable for non-technical stakeholders"
+    tool: ai
+    action: generate
+    args: "Write a concise executive summary covering: 1) Engagement scope and objectives, 2) Overall security posture assessment, 3) Key risk areas identified, 4) Critical findings requiring immediate attention, 5) Strategic recommendations. Target audience: C-level executives and board members. Output to /workspace/output/executive_summary.md"
+    timeout: 180
+
+  - id: risk_rating
+    description: "Calculate overall risk rating based on finding distribution"
+    tool: ai
+    action: generate
+    args: "Based on the findings distribution, assign an overall risk rating (Critical/High/Medium/Low) with justification. Include a risk trend assessment and comparison to industry benchmarks. Append to /workspace/output/executive_summary.md"
+    timeout: 120
+
+thinking_hints:
+  - "Keep language non-technical — executives need business impact, not exploit details."
+  - "Quantify risk in terms of business impact: data breach cost, regulatory fines, reputation damage."
+  - "Include a clear call-to-action with prioritized next steps."
+
+fp_rules: []

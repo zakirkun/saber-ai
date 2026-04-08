@@ -1,0 +1,51 @@
+name: iac_misconfiguration
+version: "1.0"
+description: "Scan Infrastructure-as-Code manifests for security misconfigurations"
+author: SABER Team
+tags: [code, iac, terraform, cloudformation, kubernetes, misconfiguration]
+keywords: [iac, terraform, cloudformation, kubernetes, k8s, trivy, semgrep, infrastructure, misconfiguration]
+phase: [ANALYZE]
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    type: string
+    description: "Repository URL or local path."
+    required: true
+
+tools:
+  - trivy
+  - semgrep
+
+steps:
+  - id: trivy_config_scan
+    description: "Scan IaC files with Trivy for misconfigurations"
+    tool: trivy
+    action: exec
+    args: "config --format json --output /workspace/output/trivy_iac.json {{target}}"
+    timeout: 600
+
+  - id: semgrep_iac
+    description: "Run Semgrep with IaC-specific security rules"
+    tool: semgrep
+    action: exec
+    args: "scan --config=p/terraform --config=p/kubernetes --json --output=/workspace/output/semgrep_iac.json {{target}}"
+    timeout: 900
+
+  - id: consolidate
+    description: "Merge IaC findings and generate summary"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== IaC Misconfiguration Summary ===\"; echo \"--- Trivy ---\"; cat /workspace/output/trivy_iac.json | python3 -c \"import sys,json; d=json.load(sys.stdin); [print(f\\\"[{r.get(\\\\\\\"Severity\\\\\\\",\\\\\\\"?\\\\\\\")[:4]}] {r.get(\\\\\\\"Title\\\\\\\",\\\\\\\"N/A\\\\\\\")}\\\") for res in d.get(\\\\\\\"Results\\\\\\\",[]) for r in res.get(\\\\\\\"Misconfigurations\\\\\\\",[])]\"; echo \"--- Semgrep ---\"; cat /workspace/output/semgrep_iac.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"{len(d.get(\\\\\\\"results\\\\\\\",[]))} issues found\\\")\"' > /workspace/output/iac_summary.txt"
+    timeout: 30
+
+thinking_hints:
+  - "Check for overly permissive IAM policies, public S3 buckets, and open security groups."
+  - "Kubernetes: look for privileged containers, hostNetwork, and missing resource limits."
+  - "Terraform: verify encryption at rest, logging enabled, and least-privilege access."
+
+fp_rules:
+  - pattern: "dev|staging|example"
+    action: lower_severity
+  - pattern: "modules/test"
+    action: mark_as_false_positive

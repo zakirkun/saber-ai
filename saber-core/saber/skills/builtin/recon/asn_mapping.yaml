@@ -1,0 +1,50 @@
+name: asn_mapping
+version: "1.0"
+description: "Map ASN to IP ranges and correlate with subdomains for full network footprint"
+author: SABER Team
+tags: [recon, asn, ip-ranges, network, bgp, infrastructure]
+keywords: [asn lookup, autonomous system, ip ranges, bgp, network mapping, cidr]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - nmap
+  - whois
+  - amass
+
+steps:
+  - id: step_1
+    description: "Resolve target to IP and perform ASN/whois lookup on the IP"
+    tool: whois
+    action: exec
+    args: "-h whois.cymru.com \" -v $(dig +short {{target}} | head -1)\" | tee /workspace/output/asn_info.txt"
+    timeout: 60
+
+  - id: step_2
+    description: "Enumerate all IP ranges and netblocks for the discovered ASN"
+    tool: amass
+    action: exec
+    args: "intel -asn $(awk 'NR==2{print $1}' /workspace/output/asn_info.txt) -o /workspace/output/asn_ranges.txt"
+    timeout: 300
+
+  - id: step_3
+    description: "Scan discovered IP ranges for live hosts"
+    tool: nmap
+    action: exec
+    args: "-sn -iL /workspace/output/asn_ranges.txt -oG /workspace/output/asn_live_hosts.txt"
+    timeout: 300
+
+thinking_hints:
+  - "Large organizations may own multiple ASNs — check parent company and subsidiaries."
+  - "Cross-reference discovered IP ranges with reverse DNS to find additional subdomains not in public records."
+
+fp_rules:
+  - pattern: "No match found"
+    action: verify
+  - pattern: "0 hosts up"
+    action: verify

@@ -1,0 +1,58 @@
+name: apk_analysis
+version: "1.0"
+description: "Decompile and scan Android APK for secrets and vulnerabilities"
+author: SABER Team
+tags: [mobile, android, apk, secrets, vulnerabilities]
+keywords: [apk, android, decompile, mobile security, semgrep, trivy, reverse engineering]
+phase: [ANALYZE]
+modes: [PENTEST, MOBILE]
+
+inputs:
+  - name: target
+    type: string
+    description: "Path to APK file or directory with decompiled source."
+    required: true
+
+tools:
+  - semgrep
+  - trivy
+
+steps:
+  - id: decompile_apk
+    description: "Decompile APK using jadx for source analysis"
+    tool: bash
+    action: exec
+    args: "-c 'mkdir -p /workspace/output/apk_decompiled && jadx -d /workspace/output/apk_decompiled {{target}} 2>/dev/null || apktool d {{target}} -o /workspace/output/apk_decompiled -f'"
+    timeout: 600
+
+  - id: semgrep_android
+    description: "Run Semgrep with Android and Java security rulesets"
+    tool: semgrep
+    action: exec
+    args: "scan --config=p/java --config=p/secrets --json --output=/workspace/output/semgrep_apk.json /workspace/output/apk_decompiled"
+    timeout: 900
+
+  - id: trivy_scan
+    description: "Scan decompiled APK for vulnerable dependencies and secrets"
+    tool: trivy
+    action: exec
+    args: "fs --scanners vuln,secret --format json --output /workspace/output/trivy_apk.json /workspace/output/apk_decompiled"
+    timeout: 600
+
+  - id: manifest_review
+    description: "Extract and review AndroidManifest.xml for insecure configurations"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== APK Analysis Summary ===\"; echo \"--- Manifest ---\"; cat /workspace/output/apk_decompiled/AndroidManifest.xml 2>/dev/null | grep -iE \"exported=|permission|debuggable|allowBackup|cleartext\"; echo \"\\n--- Semgrep ---\"; cat /workspace/output/semgrep_apk.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"{len(d.get(\\\\\\\"results\\\\\\\",[]))} issues\\\")\"' > /workspace/output/apk_summary.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Check AndroidManifest.xml for exported components, debuggable=true, and allowBackup=true."
+  - "Look for hardcoded API keys, Firebase URLs, and backend endpoints in decompiled code."
+  - "Insecure WebView configurations and cleartext traffic are common mobile issues."
+
+fp_rules:
+  - pattern: "example|test|debug"
+    action: lower_severity
+  - pattern: "obfuscated"
+    action: mark_as_needs_manual_review

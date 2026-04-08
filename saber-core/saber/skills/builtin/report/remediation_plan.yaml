@@ -1,0 +1,45 @@
+name: remediation_plan
+version: "1.0"
+description: "Generate detailed remediation recommendations per finding"
+author: SABER Team
+tags: [report, remediation, recommendations, fix, mitigation]
+keywords: [remediation, fix, mitigation, recommendation, action plan, security fixes, patching]
+phase: [REPORT]
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM]
+
+inputs:
+  - name: target
+    type: string
+    description: "Session ID or path to findings data."
+    required: true
+
+tools: []
+
+steps:
+  - id: analyze_findings
+    description: "Analyze each finding for root cause and remediation approach"
+    tool: ai
+    action: generate
+    args: "For each finding in the session for {{target}}, identify: 1) Root cause of the vulnerability, 2) Affected components/systems, 3) Required skills and teams for remediation. Group related findings that share common root causes."
+    timeout: 180
+
+  - id: generate_remediations
+    description: "Generate specific remediation steps for each finding"
+    tool: ai
+    action: generate
+    args: "For each finding, provide: 1) Specific remediation steps with code examples where applicable, 2) Quick wins vs long-term fixes, 3) Estimated effort (hours/days), 4) Dependencies and prerequisites, 5) Verification steps to confirm the fix. Output to /workspace/output/remediation_plan.md"
+    timeout: 240
+
+  - id: roadmap
+    description: "Create a phased remediation roadmap"
+    tool: ai
+    action: generate
+    args: "Create a phased remediation roadmap: Phase 1 (Immediate, 0-7 days) for critical/high findings, Phase 2 (Short-term, 8-30 days) for medium findings, Phase 3 (Long-term, 31-90 days) for low findings and hardening. Include resource estimates. Append to /workspace/output/remediation_plan.md"
+    timeout: 180
+
+thinking_hints:
+  - "Prioritize fixes that address multiple findings simultaneously (shared root causes)."
+  - "Include both tactical fixes (patches) and strategic improvements (architecture changes)."
+  - "Consider the organization's tech stack and team capabilities when recommending solutions."
+
+fp_rules: []

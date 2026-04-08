@@ -1,0 +1,58 @@
+name: parameter_value_fuzz
+version: "1.0"
+description: "Fuzz parameter values with injection payloads for vulnerability discovery"
+author: SABER Team
+tags: [fuzzing, parameters, injection, xss, sqli, payloads]
+keywords: [parameter fuzzing, value fuzzing, injection, ffuf, wfuzz, payload, sqli, xss, rce]
+phase: [EXPLOIT]
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    type: string
+    description: "Target URL with parameter to fuzz (e.g., http://target.com/page?param=FUZZ)."
+    required: true
+
+tools:
+  - ffuf
+  - wfuzz
+
+steps:
+  - id: sqli_payloads
+    description: "Fuzz parameter values with SQL injection payloads"
+    tool: ffuf
+    action: exec
+    args: "-u {{target}} -w /usr/share/wordlists/seclists/Fuzzing/SQLi/Generic-SQLi.txt -mc all -fc 404 -fr 'not found' -o /workspace/output/param_sqli_fuzz.json -of json"
+    timeout: 600
+
+  - id: xss_payloads
+    description: "Fuzz parameter values with XSS payloads"
+    tool: ffuf
+    action: exec
+    args: "-u {{target}} -w /usr/share/wordlists/seclists/Fuzzing/XSS/XSS-Jhaddix.txt -mc all -fc 404 -o /workspace/output/param_xss_fuzz.json -of json"
+    timeout: 600
+
+  - id: wfuzz_rce
+    description: "Fuzz with command injection and SSTI payloads via wfuzz"
+    tool: wfuzz
+    action: exec
+    args: "-z file,/usr/share/wordlists/seclists/Fuzzing/command-injection-commix.txt --hc 404 -o json {{target}} 2>/dev/null | tee /workspace/output/param_rce_fuzz.json"
+    timeout: 600
+
+  - id: summarize
+    description: "Generate parameter value fuzzing summary"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== Parameter Value Fuzz Summary ===\"; echo \"Target: {{target}}\"; echo \"\\nSQLi payloads:\"; cat /workspace/output/param_sqli_fuzz.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"{len(d.get(\\\\\\\"results\\\\\\\",[]))} hits\\\")\" 2>/dev/null; echo \"XSS payloads:\"; cat /workspace/output/param_xss_fuzz.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"{len(d.get(\\\\\\\"results\\\\\\\",[]))} hits\\\")\" 2>/dev/null; echo \"RCE/SSTI payloads:\"; wc -l < /workspace/output/param_rce_fuzz.json 2>/dev/null' > /workspace/output/param_fuzz_summary.txt"
+    timeout: 30
+
+thinking_hints:
+  - "Compare response sizes and times to baseline — anomalies indicate potential vulnerabilities."
+  - "Time-based payloads (sleep, waitfor) help confirm blind SQLi and command injection."
+  - "Error messages in responses can reveal backend technology and injection points."
+
+fp_rules:
+  - pattern: "same response size"
+    action: likely_false_positive
+  - pattern: "WAF|blocked|406"
+    action: try_encoding_bypass

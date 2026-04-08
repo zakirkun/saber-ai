@@ -1,0 +1,51 @@
+name: api_security_testing
+version: "1.0"
+description: "API security testing including fuzzing, auth bypass, and injection"
+author: saber-core
+tags: [api, rest, graphql, fuzzing, security]
+keywords: [api, rest, graphql, api testing, api fuzzing, endpoint, swagger, openapi]
+phase: [ANALYZE, EXPLOIT]
+modes: [PENTEST, BUG_BOUNTY, API, GRAY]
+
+inputs:
+  - name: target_url
+    type: string
+    required: true
+  - name: spec_url
+    type: string
+    required: false
+
+tools:
+  - arjun
+  - nuclei
+  - ffuf
+
+steps:
+  - id: param_discovery
+    description: "Discover hidden API parameters"
+    tool: arjun
+    args: "-u {target_url} -oJ /workspace/output/arjun_params.json"
+    timeout: 300
+
+  - id: nuclei_api
+    description: "Run API-specific Nuclei templates"
+    tool: nuclei
+    args: "-u {target_url} -tags api,swagger,graphql -o /workspace/output/nuclei_api.txt"
+    timeout: 600
+
+  - id: endpoint_fuzz
+    description: "Fuzz API endpoints for hidden paths"
+    tool: ffuf
+    args: "-u {target_url}/FUZZ -w /usr/share/wordlists/dirb/common.txt -mc 200,201,204,301,401,403 -o /workspace/output/api_fuzz.json -of json"
+    timeout: 600
+
+thinking_hints: |
+  Check for API documentation (Swagger/OpenAPI). Test authentication mechanisms.
+  Look for IDOR vulnerabilities by manipulating ID parameters. Test rate limiting
+  and mass assignment. Check for verbose error messages leaking internal details.
+
+fp_rules:
+  - pattern: "401 Unauthorized"
+    action: note_auth_required
+  - pattern: "404 Not Found"
+    action: skip_endpoint

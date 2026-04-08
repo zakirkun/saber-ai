@@ -1,0 +1,59 @@
+name: evidence_collection
+version: "1.0"
+description: "Re-verify and collect evidence for key findings with screenshots and proof"
+author: SABER Team
+tags: [report, evidence, verification, screenshot, proof]
+keywords: [evidence, screenshot, proof, re-verify, findings, documentation, proof of concept]
+phase: [REPORT]
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM]
+
+inputs:
+  - name: target
+    type: string
+    description: "Target URL or host for evidence re-verification."
+    required: true
+
+tools:
+  - httpx
+  - curl
+  - nmap
+
+steps:
+  - id: reverify_web_findings
+    description: "Re-verify web-based findings and capture HTTP evidence"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -status-code -content-length -title -tech-detect -response-header -json -o /workspace/output/evidence_http.json"
+    timeout: 300
+
+  - id: capture_responses
+    description: "Capture full HTTP responses for key findings as evidence"
+    tool: curl
+    action: exec
+    args: "-v -s {{target}} -o /workspace/output/evidence_response.html -D /workspace/output/evidence_headers.txt 2>&1 | tee /workspace/output/evidence_curl_verbose.txt"
+    timeout: 120
+
+  - id: port_verification
+    description: "Re-verify open ports and services for network findings"
+    tool: nmap
+    action: exec
+    args: "-sV -sC --top-ports 100 -oN /workspace/output/evidence_nmap.txt -oX /workspace/output/evidence_nmap.xml {{target}}"
+    timeout: 600
+
+  - id: organize_evidence
+    description: "Organize and index all collected evidence"
+    tool: bash
+    action: exec
+    args: "-c 'mkdir -p /workspace/output/evidence; cp /workspace/output/evidence_* /workspace/output/evidence/ 2>/dev/null; echo \"=== Evidence Collection Index ===\"; echo \"Date: $(date -u +\"%Y-%m-%d %H:%M:%S UTC\")\"; echo \"Target: {{target}}\"; echo \"\\nCollected Evidence:\"; ls -la /workspace/output/evidence/; echo \"\\nHTTP Evidence:\"; cat /workspace/output/evidence_http.json 2>/dev/null | head -50; echo \"\\nPort Scan:\"; cat /workspace/output/evidence_nmap.txt 2>/dev/null | head -30' > /workspace/output/evidence/INDEX.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Timestamps are critical for evidence — include date/time in all captures."
+  - "Capture both request and response for web findings to show full interaction."
+  - "Evidence should be reproducible — document exact commands used for verification."
+
+fp_rules:
+  - pattern: "service changed|port closed"
+    action: mark_as_state_changed
+  - pattern: "timeout|unreachable"
+    action: retry_with_longer_timeout

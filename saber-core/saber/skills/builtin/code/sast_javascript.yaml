@@ -1,0 +1,51 @@
+name: sast_javascript
+version: "1.0"
+description: "Static analysis of JavaScript/Node.js code for security issues"
+author: SABER Team
+tags: [code, sast, javascript, nodejs, security]
+keywords: [javascript, nodejs, sast, eslint, semgrep, static analysis, js security]
+phase: [ANALYZE]
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    type: string
+    description: "Repository URL or local path."
+    required: true
+
+tools:
+  - eslint
+  - semgrep
+
+steps:
+  - id: eslint_security
+    description: "Run ESLint with security plugin for JS/Node vulnerabilities"
+    tool: eslint
+    action: exec
+    args: "{{target}} --rulesdir=node_modules/eslint-plugin-security/rules -f json -o /workspace/output/eslint_security.json"
+    timeout: 600
+
+  - id: semgrep_js
+    description: "Run Semgrep with JavaScript and Node.js security rulesets"
+    tool: semgrep
+    action: exec
+    args: "scan --config=p/javascript --config=p/nodejs --json --output=/workspace/output/semgrep_js.json {{target}}"
+    timeout: 900
+
+  - id: consolidate
+    description: "Merge JS SAST findings into unified report"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== ESLint ===\"; cat /workspace/output/eslint_security.json; echo \"=== Semgrep ===\"; cat /workspace/output/semgrep_js.json' > /workspace/output/sast_js_combined.txt"
+    timeout: 30
+
+thinking_hints:
+  - "Look for prototype pollution, XSS via innerHTML/document.write, command injection via child_process."
+  - "Check for insecure use of eval(), Function(), and unvalidated user input in SQL queries."
+  - "Node.js apps: check for path traversal, SSRF, and insecure dependencies."
+
+fp_rules:
+  - pattern: "eslint-disable"
+    action: check_if_suppression_justified
+  - pattern: "test/|spec/|__tests__"
+    action: lower_severity

@@ -1,0 +1,49 @@
+name: snmp_walk
+version: "1.0"
+description: "SNMP version detection and community string enumeration via NSE scripts"
+author: SABER Team
+tags: [network, recon, snmp, enumeration, community-string]
+keywords: [snmp, community string, snmpwalk, oid, mib, nmap]
+phase: RECON
+modes: [PENTEST, RED_TEAM]
+
+inputs:
+  - name: target
+    description: Target IP, CIDR, or hostname.
+    required: true
+
+tools:
+  - nmap
+
+steps:
+  - id: snmp_version_detect
+    description: "Detect SNMP service version and supported protocol versions"
+    tool: nmap
+    action: exec
+    args: "-sU -p 161 -sV --version-intensity 5 {{target}} -oA /workspace/output/snmp_version"
+    timeout: 120
+
+  - id: snmp_brute_community
+    description: "Brute-force SNMP community strings using NSE script"
+    tool: nmap
+    action: exec
+    args: "-sU -p 161 --script snmp-brute --script-args snmp-brute.communitiesdb=/usr/share/nmap/nselib/data/snmpcommunities.lst {{target}} -oN /workspace/output/snmp_brute.txt"
+    timeout: 300
+
+  - id: snmp_walk_info
+    description: "Walk discovered community strings for system info, interfaces, and routes"
+    tool: nmap
+    action: exec
+    args: "-sU -p 161 --script snmp-info,snmp-interfaces,snmp-netstat,snmp-processes {{target}} -oN /workspace/output/snmp_walk.txt"
+    timeout: 300
+
+thinking_hints:
+  - "SNMP v1/v2c transmit community strings in cleartext — a valid string can expose full device configuration."
+  - "If 'public' or 'private' communities are found, escalate immediately — write-access communities allow config changes."
+  - "Enumerate OIDs for running processes and network interfaces to map internal topology."
+
+fp_rules:
+  - pattern: "timeout"
+    action: retry_with_longer_timeout
+  - pattern: "no response"
+    action: mark_service_filtered

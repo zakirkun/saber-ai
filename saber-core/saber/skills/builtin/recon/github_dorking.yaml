@@ -1,0 +1,49 @@
+name: github_dorking
+version: "1.0"
+description: "Scan GitHub repositories and commit history for leaked secrets and credentials"
+author: SABER Team
+tags: [recon, github, secrets, credentials, dorking, leaks]
+keywords: [github dorking, secret scanning, gitleaks, trufflehog, credential leak]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - gitleaks
+  - trufflehog
+
+steps:
+  - id: step_1
+    description: "Clone and scan target organization repos for secrets with gitleaks"
+    tool: gitleaks
+    action: exec
+    args: "detect --source https://github.com/{{target}} --report-path /workspace/output/gitleaks_report.json --report-format json -v"
+    timeout: 300
+
+  - id: step_2
+    description: "Deep-scan commit history for high-entropy strings and credentials"
+    tool: trufflehog
+    action: exec
+    args: "github --org={{target}} --json --concurrency=5 2>/dev/null | tee /workspace/output/trufflehog_results.json"
+    timeout: 300
+
+  - id: step_3
+    description: "Summarize unique secret types found"
+    tool: bash
+    action: exec
+    args: "-c 'cat /workspace/output/gitleaks_report.json | python3 -c \"import json,sys,collections; d=json.load(sys.stdin); c=collections.Counter(r.get(\\\"RuleID\\\",\\\"unknown\\\") for r in d); print(dict(c))\" > /workspace/output/secrets_summary.txt 2>/dev/null || echo \"No gitleaks findings\" > /workspace/output/secrets_summary.txt'"
+    timeout: 60
+
+thinking_hints:
+  - "Focus on API keys, database connection strings, and cloud credentials — these provide immediate pivot opportunities."
+  - "Check forked repositories and historical commits; secrets often persist after deletion from HEAD."
+
+fp_rules:
+  - pattern: "no leaks found"
+    action: verify
+  - pattern: "rate limit exceeded"
+    action: verify

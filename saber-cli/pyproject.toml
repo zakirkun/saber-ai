@@ -1,0 +1,30 @@
+[tool.poetry]
+name = "saber-cli"
+version = "0.1.0"
+description = "SABER — Interactive CLI and TUI for AI Penetration Testing"
+authors = ["SABER Team"]
+license = "MIT"
+readme = "README.md"
+packages = [{include = "saber_cli"}]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+saber-core = {path = "../saber-core", develop = true}
+typer = {version = ">=0.12.0", extras = ["all"]}
+textual = ">=0.80.0"
+rich = ">=13.9.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.3.0"
+pytest-asyncio = ">=0.24.0"
+
+[tool.poetry.scripts]
+saber = "saber_cli.main:app"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100

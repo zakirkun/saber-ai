@@ -1,0 +1,51 @@
+name: apache_misconfiguration
+version: "1.0"
+description: Test for Apache server-status, directory listing, default pages, and common misconfigs.
+author: SABER Team
+tags: [cms, apache, misconfiguration, server-status, directory-listing]
+keywords: [apache, server-status, server-info, directory-listing, nikto, default-page, mod-status]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY]
+inputs:
+  - name: target
+    description: Target URL or domain.
+    required: true
+tools: [httpx, nikto, nuclei]
+steps:
+  - id: step_1
+    description: Probe for exposed Apache server-status, server-info, and common misconfigured paths.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}/server-status\n{{target}}/server-info\n{{target}}/.htaccess\n{{target}}/.htpasswd\n{{target}}/icons/\n{{target}}/manual/\n{{target}}/cgi-bin/' | httpx -silent -status-code -content-length -title -follow-redirects -o /workspace/output/apache_paths_probe.txt"
+    timeout: 120
+
+  - id: step_2
+    description: Run Nikto scan for Apache-specific vulnerabilities and misconfigurations.
+    tool: nikto
+    action: exec
+    args: "nikto -h {{target}} -Tuning 2 4 -output /workspace/output/nikto_apache_results.txt -Format txt"
+    timeout: 600
+
+  - id: step_3
+    description: Run nuclei templates for Apache misconfigurations and known CVEs.
+    tool: nuclei
+    action: exec
+    args: "nuclei -u {{target}} -tags apache,server-status -severity low,medium,high,critical -o /workspace/output/nuclei_apache_results.txt"
+    timeout: 300
+
+  - id: step_4
+    description: Check for directory listing on common paths.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}/images/\n{{target}}/uploads/\n{{target}}/backup/\n{{target}}/assets/\n{{target}}/css/\n{{target}}/js/' | httpx -silent -status-code -content-length -match-string 'Index of' -o /workspace/output/apache_dirlist.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Apache mod_status with ExtendedStatus On can leak client IPs, request URIs, and virtual hosts."
+  - "Directory listing combined with backup file exposure is a common Apache misconfiguration chain."
+
+fp_rules:
+  - pattern: "Index of /"
+    action: verify
+  - pattern: "Apache Server Status"
+    action: verify

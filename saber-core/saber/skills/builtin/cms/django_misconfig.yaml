@@ -1,0 +1,51 @@
+name: django_misconfig
+version: "1.0"
+description: Test for Django debug=True, exposed admin panel, and ALLOWED_HOSTS bypass.
+author: SABER Team
+tags: [cms, django, misconfiguration, debug, admin]
+keywords: [django, debug, admin, allowed-hosts, settings, secret-key]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY]
+inputs:
+  - name: target
+    description: Target URL or domain.
+    required: true
+tools: [httpx, nuclei]
+steps:
+  - id: step_1
+    description: Detect Django debug mode by requesting an invalid path to trigger debug error page.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}/nonexistent-debug-trigger\n{{target}}/admin/\n{{target}}/static/admin/css/base.css' | httpx -silent -status-code -content-length -title -match-string 'DisallowedHost' -match-string 'INSTALLED_APPS' -follow-redirects -o /workspace/output/django_debug_check.txt"
+    timeout: 60
+
+  - id: step_2
+    description: Run nuclei Django-specific misconfiguration and vulnerability templates.
+    tool: nuclei
+    action: exec
+    args: "nuclei -u {{target}} -tags django -severity low,medium,high,critical -o /workspace/output/nuclei_django_results.txt"
+    timeout: 300
+
+  - id: step_3
+    description: Test ALLOWED_HOSTS bypass by sending request with spoofed Host header.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}' | httpx -silent -status-code -title -H 'Host: evil.com' -match-string 'DisallowedHost' -match-string 'DEBUG' -o /workspace/output/django_allowed_hosts.txt"
+    timeout: 60
+
+  - id: step_4
+    description: Enumerate Django admin and common sensitive paths.
+    tool: httpx
+    action: exec
+    args: "echo '{{target}}/admin/login/\n{{target}}/admin/doc/\n{{target}}/api/\n{{target}}/api-auth/\n{{target}}/__debug__/' | httpx -silent -status-code -content-length -title -follow-redirects -o /workspace/output/django_paths.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Django debug pages with DEBUG=True expose settings, SQL queries, and installed middleware."
+  - "DisallowedHost errors confirm Django is running and may reveal internal settings."
+
+fp_rules:
+  - pattern: "DisallowedHost"
+    action: verify
+  - pattern: "INSTALLED_APPS"
+    action: verify

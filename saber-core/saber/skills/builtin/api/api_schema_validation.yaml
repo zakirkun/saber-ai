@@ -1,0 +1,45 @@
+name: api_schema_validation
+version: "1.0"
+description: "Send malformed payloads to test API input schema validation and enforcement"
+author: SABER Team
+tags: [api, schema, validation, input-fuzzing]
+keywords: [schema validation, malformed payload, type confusion, input validation, api testing]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY, API]
+
+inputs:
+  - name: target
+    description: Base API URL.
+    required: true
+
+tools:
+  - httpx
+  - curl
+
+steps:
+  - id: step_1
+    description: "Send payloads with wrong data types (string where int expected, array where string expected)"
+    tool: curl
+    action: exec
+    args: "-s -X POST {{target}}/api/v1/users -H 'Content-Type: application/json' -d '{\"id\":\"not_an_int\",\"name\":12345,\"email\":[\"array_instead\"],\"role\":{\"nested\":true}}' -o /workspace/output/schema_type_confusion.txt -w '\\nHTTP_CODE:%{http_code}'"
+    timeout: 60
+
+  - id: step_2
+    description: "Send oversized payloads and boundary values to test size limits and integer overflow"
+    tool: curl
+    action: exec
+    args: "-s -X POST {{target}}/api/v1/users -H 'Content-Type: application/json' -d '{\"id\":99999999999999999,\"name\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"count\":-1}' -o /workspace/output/schema_boundary.txt -w '\\nHTTP_CODE:%{http_code}'"
+    timeout: 60
+
+  - id: step_3
+    description: "Send requests with unexpected Content-Type headers and malformed JSON to test parser robustness"
+    tool: curl
+    action: exec
+    args: "-s -X POST {{target}}/api/v1/users -H 'Content-Type: application/xml' -d '<user><name>test</name></user>' -o /workspace/output/schema_content_type.txt -w '\\nHTTP_CODE:%{http_code}' && curl -s -X POST {{target}}/api/v1/users -H 'Content-Type: application/json' -d '{invalid_json' -o /workspace/output/schema_malformed.txt -w '\\nHTTP_CODE:%{http_code}'"
+    timeout: 60
+
+thinking_hints:
+  - "APIs that accept unexpected types or overflow values without error may be vulnerable to type juggling or buffer overflow."
+  - "Content-Type mismatches accepted by the server can indicate XXE or deserialization attack surface."
+
+fp_rules: []

@@ -1,0 +1,59 @@
+name: csrf_detection
+version: "1.0"
+description: "Detect Cross-Site Request Forgery (CSRF) vulnerabilities on state-changing endpoints"
+author: SABER Team
+tags: [web, csrf, owasp-top10, session]
+keywords: [csrf, cross-site request forgery, anti-csrf token, state-changing, form action]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    description: Target URL.
+    required: true
+
+tools:
+  - httpx
+  - curl
+
+steps:
+  - id: step_1
+    description: "Inspect target response for CSRF token presence in forms and headers"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -match-regex 'csrf|_token|authenticity_token|X-CSRF' -status-code -content-length -o /workspace/output/httpx_csrf_recon.txt"
+    timeout: 60
+
+  - id: step_2
+    description: "Send a state-changing POST request without any CSRF token to test enforcement"
+    tool: curl
+    action: exec
+    args: "-X POST {{target}} -H 'Content-Type: application/x-www-form-urlencoded' -d 'action=update&value=test' -D /workspace/output/csrf_no_token_headers.txt -o /workspace/output/csrf_no_token_body.txt -s -w '%{http_code}'"
+    timeout: 90
+
+  - id: step_3
+    description: "Send the same request with a forged/invalid CSRF token to test validation"
+    tool: curl
+    action: exec
+    args: "-X POST {{target}} -H 'Content-Type: application/x-www-form-urlencoded' -d 'action=update&value=test&csrf_token=INVALID_TOKEN_12345' -D /workspace/output/csrf_invalid_token_headers.txt -o /workspace/output/csrf_invalid_token_body.txt -s -w '%{http_code}'"
+    timeout: 90
+
+  - id: step_4
+    description: "Compare responses to determine if CSRF protection is enforced"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -method POST -body 'action=update&value=test' -H 'Origin: https://evil.com' -H 'Referer: https://evil.com/' -status-code -o /workspace/output/csrf_cross_origin.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Check SameSite cookie attribute — SameSite=Lax or Strict may mitigate CSRF even without tokens."
+  - "Test all state-changing operations: password change, email update, account delete, fund transfer."
+  - "Check if the server validates both the token AND the Origin/Referer headers."
+
+fp_rules:
+  - pattern: "403 Forbidden"
+    action: verify
+  - pattern: "csrf token required"
+    action: mark_as_not_vulnerable
+  - pattern: "request accepted without token"
+    action: confirm_vulnerable

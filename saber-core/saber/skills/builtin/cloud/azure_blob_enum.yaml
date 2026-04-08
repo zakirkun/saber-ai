@@ -1,0 +1,45 @@
+name: azure_blob_enum
+version: "1.0"
+description: "Brute-force Azure Blob Storage container names for public access"
+author: SABER Team
+tags: [cloud, azure, blob, storage, enumeration]
+keywords: [azure, blob storage, container enum, public access, cloud storage]
+phase: RECON
+modes: [PENTEST, CLOUD]
+
+inputs:
+  - name: target
+    description: Base API URL.
+    required: true
+
+tools:
+  - httpx
+  - ffuf
+
+steps:
+  - id: step_1
+    description: "Probe Azure blob storage endpoint to confirm account existence"
+    tool: httpx
+    action: exec
+    args: "-u https://{{target}}.blob.core.windows.net -status-code -content-length -title -o /workspace/output/azure_blob_probe.txt"
+    timeout: 60
+
+  - id: step_2
+    description: "Fuzz container names against the storage account for public blob access"
+    tool: ffuf
+    action: exec
+    args: "-u https://{{target}}.blob.core.windows.net/FUZZ?restype=container&comp=list -w /usr/share/wordlists/seclists/Discovery/Web-Content/common.txt -mc 200 -o /workspace/output/azure_blob_containers.json -of json"
+    timeout: 180
+
+  - id: step_3
+    description: "Enumerate blobs inside discovered public containers"
+    tool: httpx
+    action: exec
+    args: "-l /workspace/output/azure_blob_containers.json -path '?restype=container&comp=list' -status-code -content-length -o /workspace/output/azure_blob_listing.txt"
+    timeout: 120
+
+thinking_hints:
+  - "Azure containers set to 'blob' or 'container' public access level allow anonymous listing."
+  - "Common container names: assets, backups, data, uploads, logs, static, images, media."
+
+fp_rules: []

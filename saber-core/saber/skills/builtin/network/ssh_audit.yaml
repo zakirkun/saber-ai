@@ -1,0 +1,50 @@
+name: ssh_audit
+version: "1.0"
+description: "Enumerate SSH algorithms and test for weak key exchange configurations"
+author: SABER Team
+tags: [network, recon, ssh, crypto, key-exchange, brute-force]
+keywords: [ssh, key exchange, cipher, mac, host key, algorithm, weak crypto]
+phase: RECON
+modes: [PENTEST, RED_TEAM]
+
+inputs:
+  - name: target
+    description: Target IP, CIDR, or hostname.
+    required: true
+
+tools:
+  - nmap
+  - hydra
+
+steps:
+  - id: ssh_algo_enum
+    description: "Enumerate supported SSH algorithms, key exchange methods, and host key types"
+    tool: nmap
+    action: exec
+    args: "-p 22 -sV --script ssh2-enum-algos,ssh-hostkey,ssh-auth-methods {{target}} -oN /workspace/output/ssh_enum.txt"
+    timeout: 120
+
+  - id: ssh_weak_key_check
+    description: "Detect weak or deprecated key exchange and encryption algorithms"
+    tool: nmap
+    action: exec
+    args: "-p 22 --script ssh-run --script-args ssh-run.cmd='echo audit' {{target}} -oN /workspace/output/ssh_weak_keys.txt"
+    timeout: 60
+
+  - id: ssh_default_creds
+    description: "Test for default and common SSH credentials"
+    tool: hydra
+    action: exec
+    args: "-L /usr/share/seclists/Usernames/top-usernames-shortlist.txt -P /usr/share/seclists/Passwords/Common-Credentials/best15.txt ssh://{{target}} -t 4 -o /workspace/output/ssh_hydra.txt"
+    timeout: 300
+
+thinking_hints:
+  - "Deprecated algorithms like diffie-hellman-group1-sha1 or arcfour enable downgrade attacks."
+  - "SSH servers exposing DSA host keys or small RSA keys (<2048-bit) should be flagged."
+  - "Rate-limit brute-force to respect fail2ban or similar intrusion prevention systems."
+
+fp_rules:
+  - pattern: "connection reset"
+    action: retry_with_backoff
+  - pattern: "auth methods: publickey"
+    action: skip_bruteforce

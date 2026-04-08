@@ -1,0 +1,49 @@
+name: vhost_discovery
+version: "1.0"
+description: "Brute-force virtual host names to discover hidden sites on a shared IP"
+author: SABER Team
+tags: [recon, vhost, virtual-host, brute-force, web]
+keywords: [virtual host, vhost discovery, host header, vhost brute force, hidden sites]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - vhostfinder
+  - ffuf
+
+steps:
+  - id: step_1
+    description: "Run vhostfinder to discover virtual hosts via Host header rotation"
+    tool: vhostfinder
+    action: exec
+    args: "-target {{target}} -wordlist /usr/share/wordlists/vhosts.txt -o /workspace/output/vhostfinder_results.txt"
+    timeout: 300
+
+  - id: step_2
+    description: "Brute-force virtual hosts with ffuf using Host header fuzzing"
+    tool: ffuf
+    action: exec
+    args: "-u http://{{target}} -H 'Host: FUZZ.{{target}}' -w /usr/share/wordlists/subdomains-top1million-5000.txt -mc 200,301,302,403 -fs 0 -o /workspace/output/ffuf_vhosts.json -of json"
+    timeout: 300
+
+  - id: step_3
+    description: "Merge and deduplicate discovered virtual hosts"
+    tool: bash
+    action: exec
+    args: "-c 'cat /workspace/output/vhostfinder_results.txt <(python3 -c \"import json; d=json.load(open('/workspace/output/ffuf_vhosts.json')); [print(r['input']['FUZZ']+'.{{target}}') for r in d.get('results',[])]\" 2>/dev/null) | sort -u > /workspace/output/vhosts_all.txt'"
+    timeout: 60
+
+thinking_hints:
+  - "Virtual hosts can expose staging, dev, and internal applications invisible to DNS enumeration."
+  - "Filter ffuf results by response size to eliminate false positives from default pages."
+
+fp_rules:
+  - pattern: "all responses same size"
+    action: verify
+  - pattern: "connection refused"
+    action: verify

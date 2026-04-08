@@ -1,0 +1,58 @@
+name: path_fuzzing
+version: "1.0"
+description: "Recursive directory and path discovery via fuzzing"
+author: SABER Team
+tags: [fuzzing, path, directory, discovery, enumeration]
+keywords: [path fuzzing, directory discovery, feroxbuster, ffuf, dir brute, hidden paths]
+phase: [EXPLOIT]
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    type: string
+    description: "Target base URL."
+    required: true
+
+tools:
+  - ffuf
+  - feroxbuster
+
+steps:
+  - id: ffuf_dir
+    description: "Fast directory discovery with ffuf"
+    tool: ffuf
+    action: exec
+    args: "-u {{target}}/FUZZ -w /usr/share/wordlists/seclists/Discovery/Web-Content/raft-medium-directories.txt -mc 200,201,204,301,302,307,401,403 -recursion -recursion-depth 2 -o /workspace/output/ffuf_paths.json -of json"
+    timeout: 900
+
+  - id: feroxbuster_deep
+    description: "Deep recursive scan with Feroxbuster"
+    tool: feroxbuster
+    action: exec
+    args: "-u {{target}} -w /usr/share/wordlists/seclists/Discovery/Web-Content/raft-medium-files.txt --depth 3 --status-codes 200 301 302 401 403 --json -o /workspace/output/feroxbuster_paths.json"
+    timeout: 900
+
+  - id: interesting_filter
+    description: "Filter for interesting and sensitive paths"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== Interesting Paths ===\"; cat /workspace/output/ffuf_paths.json /workspace/output/feroxbuster_paths.json 2>/dev/null | grep -iE \"admin|backup|config|debug|deploy|env|git|install|log|old|phpinfo|server-status|swagger|test|upload|wp-\" > /workspace/output/interesting_paths.txt 2>/dev/null || echo \"No interesting paths found\"'"
+    timeout: 60
+
+  - id: summarize
+    description: "Generate path fuzzing summary"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== Path Fuzzing Summary ===\"; echo \"Target: {{target}}\"; echo \"\\nffuf paths:\"; cat /workspace/output/ffuf_paths.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"{len(d.get(\\\\\\\"results\\\\\\\",[]))} paths found\\\")\" 2>/dev/null; echo \"Feroxbuster paths:\"; wc -l < /workspace/output/feroxbuster_paths.json 2>/dev/null; echo \"\\nInteresting paths:\"; cat /workspace/output/interesting_paths.txt 2>/dev/null' > /workspace/output/path_fuzz_summary.txt"
+    timeout: 30
+
+thinking_hints:
+  - "Look for backup files (.bak, .old, .swp), config files (.env, web.config), and admin panels."
+  - "403 responses may indicate existing paths behind authentication — try bypass techniques."
+  - "Check for .git/, .svn/, .DS_Store exposure which can leak source code."
+
+fp_rules:
+  - pattern: "soft 404|custom error"
+    action: verify_content_differs
+  - pattern: "wildcard response"
+    action: calibrate_filter_and_retry

@@ -1,0 +1,57 @@
+name: wayback_mining
+version: "1.0"
+description: "Mine archived URLs from Wayback Machine and other sources for hidden endpoints"
+author: SABER Team
+tags: [recon, wayback, archive, urls, endpoints, history]
+keywords: [wayback machine, archived urls, gau, waybackurls, historical endpoints]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - waybackurls
+  - gau
+  - httpx
+
+steps:
+  - id: step_1
+    description: "Fetch archived URLs from Wayback Machine"
+    tool: waybackurls
+    action: exec
+    args: "{{target}} | tee /workspace/output/wayback_urls.txt"
+    timeout: 180
+
+  - id: step_2
+    description: "Gather additional URLs from AlienVault, CommonCrawl, and URLScan via gau"
+    tool: gau
+    action: exec
+    args: "{{target}} --threads 5 --o /workspace/output/gau_urls.txt"
+    timeout: 180
+
+  - id: step_3
+    description: "Merge and deduplicate all discovered URLs"
+    tool: bash
+    action: exec
+    args: "-c 'cat /workspace/output/wayback_urls.txt /workspace/output/gau_urls.txt | sort -u > /workspace/output/archived_urls_all.txt && wc -l /workspace/output/archived_urls_all.txt'"
+    timeout: 60
+
+  - id: step_4
+    description: "Probe archived URLs to find still-live endpoints"
+    tool: httpx
+    action: exec
+    args: "-l /workspace/output/archived_urls_all.txt -silent -status-code -mc 200,301,302,403 -o /workspace/output/live_archived_urls.txt"
+    timeout: 300
+
+thinking_hints:
+  - "Archived URLs often expose forgotten admin panels, API endpoints, and backup files."
+  - "Filter results for interesting extensions (.sql, .bak, .env, .config, .json) to prioritize investigation."
+
+fp_rules:
+  - pattern: "no archived URLs"
+    action: verify
+  - pattern: "timeout exceeded"
+    action: verify

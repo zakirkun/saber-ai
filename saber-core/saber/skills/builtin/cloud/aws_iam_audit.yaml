@@ -1,0 +1,45 @@
+name: aws_iam_audit
+version: "1.0"
+description: "Enumerate IAM policies and check for privilege escalation paths in AWS"
+author: SABER Team
+tags: [cloud, aws, iam, privilege-escalation, audit]
+keywords: [aws, iam, privilege escalation, pacu, policy enum, cloud security]
+phase: EXPLOIT
+modes: [PENTEST, CLOUD]
+
+inputs:
+  - name: target
+    description: Base API URL.
+    required: true
+
+tools:
+  - pacu
+  - curl
+
+steps:
+  - id: step_1
+    description: "Use Pacu to enumerate IAM users, roles, and attached policies"
+    tool: pacu
+    action: exec
+    args: "--module iam__enum_users_roles_policies_groups --output /workspace/output/aws_iam_enum.json"
+    timeout: 300
+
+  - id: step_2
+    description: "Check for known privilege escalation paths via Pacu privesc scanner"
+    tool: pacu
+    action: exec
+    args: "--module iam__privesc_scan --output /workspace/output/aws_iam_privesc.json"
+    timeout: 300
+
+  - id: step_3
+    description: "Query AWS metadata endpoint to verify current identity and permissions scope"
+    tool: curl
+    action: exec
+    args: "-s -H 'X-aws-ec2-metadata-token-ttl-seconds: 21600' -X PUT http://169.254.169.254/latest/api/token | xargs -I {} curl -s -H 'X-aws-ec2-metadata-token: {}' http://169.254.169.254/latest/meta-data/iam/security-credentials/ -o /workspace/output/aws_iam_metadata.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Look for IAM policies with iam:PassRole, sts:AssumeRole, or lambda:CreateFunction — common privesc vectors."
+  - "Wildcard resource policies (Resource: *) combined with sensitive actions are high-risk findings."
+
+fp_rules: []

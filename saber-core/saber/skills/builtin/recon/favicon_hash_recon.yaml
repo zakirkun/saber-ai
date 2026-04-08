@@ -1,0 +1,49 @@
+name: favicon_hash_recon
+version: "1.0"
+description: "Compute favicon MMH3 hash to discover related infrastructure via Shodan"
+author: SABER Team
+tags: [recon, favicon, hash, mmh3, fingerprint, shodan]
+keywords: [favicon hash, mmh3, favicon fingerprint, shodan favicon, icon hash]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - httpx
+  - curl
+
+steps:
+  - id: step_1
+    description: "Download the favicon from the target web server"
+    tool: curl
+    action: exec
+    args: "-sL {{target}}/favicon.ico -o /workspace/output/favicon.ico"
+    timeout: 60
+
+  - id: step_2
+    description: "Compute MMH3 hash of the favicon for Shodan/FOFA lookups"
+    tool: bash
+    action: exec
+    args: "-c 'cat /workspace/output/favicon.ico | base64 | python3 -c \"import mmh3,sys; print(mmh3.hash(sys.stdin.read()))\" > /workspace/output/favicon_hash.txt'"
+    timeout: 60
+
+  - id: step_3
+    description: "Probe target with httpx to capture favicon hash and tech stack"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -favicon -json -silent -o /workspace/output/httpx_favicon.json"
+    timeout: 120
+
+thinking_hints:
+  - "Identical favicon hashes across different IPs often reveal shared infrastructure or related services."
+  - "Search the hash on Shodan (http.favicon.hash:<hash>) or FOFA to find shadow IT assets."
+
+fp_rules:
+  - pattern: "404 Not Found"
+    action: verify
+  - pattern: "0 bytes"
+    action: verify

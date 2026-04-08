@@ -1,0 +1,45 @@
+name: container_registry_enum
+version: "1.0"
+description: "Enumerate Docker container registries for public access and exposed images"
+author: SABER Team
+tags: [cloud, docker, registry, enumeration, container]
+keywords: [docker registry, container enum, public registry, image leak, ecr, gcr, acr]
+phase: RECON
+modes: [PENTEST, CLOUD]
+
+inputs:
+  - name: target
+    description: Base API URL.
+    required: true
+
+tools:
+  - httpx
+  - curl
+
+steps:
+  - id: step_1
+    description: "Probe Docker Registry v2 API for catalog listing (unauthenticated)"
+    tool: curl
+    action: exec
+    args: "-s -X GET https://{{target}}/v2/_catalog -o /workspace/output/registry_catalog.json -w '\\nHTTP_CODE:%{http_code}'"
+    timeout: 60
+
+  - id: step_2
+    description: "Enumerate tags for discovered repositories to find exposed image versions"
+    tool: curl
+    action: exec
+    args: "-s -X GET https://{{target}}/v2/_catalog -o /tmp/reg_cat.json && cat /tmp/reg_cat.json | python3 -c \"import sys,json; repos=json.load(sys.stdin).get('repositories',[]); [print(r) for r in repos[:20]]\" | while read repo; do curl -s https://{{target}}/v2/$repo/tags/list >> /workspace/output/registry_tags.json; done"
+    timeout: 180
+
+  - id: step_3
+    description: "Check for image manifest access to detect secrets in exposed layers"
+    tool: httpx
+    action: exec
+    args: "-u https://{{target}}/v2/ -path '/' -status-code -content-type -title -follow-redirects -o /workspace/output/registry_probe.txt"
+    timeout: 60
+
+thinking_hints:
+  - "Unauthenticated access to /v2/_catalog exposes all repository names — a major information leak."
+  - "Image manifests and layers can contain embedded secrets, credentials, and proprietary source code."
+
+fp_rules: []

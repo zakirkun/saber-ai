@@ -1,0 +1,49 @@
+name: cloud_asset_enum
+version: "1.0"
+description: "Enumerate cloud-hosted assets across AWS S3, Azure Blobs, and GCP buckets"
+author: SABER Team
+tags: [recon, cloud, s3, azure, gcp, buckets, assets]
+keywords: [cloud enum, s3 buckets, azure blobs, gcp storage, cloud assets]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - cloud_enum
+  - subfinder
+
+steps:
+  - id: step_1
+    description: "Run cloud_enum to discover S3 buckets, Azure blobs, and GCP storage"
+    tool: cloud_enum
+    action: exec
+    args: "-k {{target}} -l /workspace/output/cloud_assets.txt --disable-gcp false --disable-azure false --disable-aws false"
+    timeout: 300
+
+  - id: step_2
+    description: "Discover cloud-hosted subdomains via subfinder"
+    tool: subfinder
+    action: exec
+    args: "-d {{target}} -silent -o /workspace/output/cloud_subdomains_raw.txt"
+    timeout: 180
+
+  - id: step_3
+    description: "Filter results for known cloud provider CNAME patterns"
+    tool: bash
+    action: exec
+    args: "-c 'grep -iE \"(amazonaws|azurewebsites|cloudfront|storage\\.googleapis|appspot)\" /workspace/output/cloud_subdomains_raw.txt | sort -u > /workspace/output/cloud_subdomains.txt'"
+    timeout: 60
+
+thinking_hints:
+  - "Look for publicly accessible buckets and misconfigured storage permissions."
+  - "Cloud CNAME dangling records can lead to subdomain takeover opportunities."
+
+fp_rules:
+  - pattern: "Access Denied"
+    action: verify
+  - pattern: "NoSuchBucket"
+    action: verify

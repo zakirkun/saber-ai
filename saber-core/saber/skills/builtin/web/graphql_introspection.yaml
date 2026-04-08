@@ -1,0 +1,52 @@
+name: graphql_introspection
+version: "1.0"
+description: "Enumerate GraphQL schemas via introspection and identify attack surfaces"
+author: SABER Team
+tags: [web, graphql, api, introspection, enumeration]
+keywords: [graphql, introspection, schema, query, mutation, api enumeration]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    description: Target URL.
+    required: true
+
+tools:
+  - graphqlmap
+  - gqlspection
+
+steps:
+  - id: step_1
+    description: "Send an introspection query to enumerate the full GraphQL schema"
+    tool: gqlspection
+    action: exec
+    args: "-u {{target}} --introspect -o /workspace/output/gqlspection_schema.json"
+    timeout: 90
+
+  - id: step_2
+    description: "Analyze schema for sensitive queries, mutations, and deprecated fields"
+    tool: graphqlmap
+    action: exec
+    args: "-u {{target}} --introspection --dump -o /workspace/output/graphqlmap_dump.txt"
+    timeout: 120
+
+  - id: step_3
+    description: "Test for query batching and resource exhaustion via nested queries"
+    tool: graphqlmap
+    action: exec
+    args: "-u {{target}} --batch-test --nested-depth 5 -o /workspace/output/graphqlmap_batch.txt"
+    timeout: 180
+
+thinking_hints:
+  - "If introspection is disabled, try field suggestion abuse or wordlist-based field brute-forcing."
+  - "Look for sensitive mutations: createUser, deleteUser, updateRole, resetPassword."
+  - "Test for authorization bypass by querying other users' data through discovered queries."
+
+fp_rules:
+  - pattern: "introspection is disabled"
+    action: verify
+  - pattern: "no schema returned"
+    action: retry_with_alternate_endpoint
+  - pattern: "unauthorized"
+    action: verify

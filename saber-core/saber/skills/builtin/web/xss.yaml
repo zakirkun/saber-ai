@@ -1,0 +1,48 @@
+name: xss_detection
+version: "1.0"
+description: "Detect Cross-Site Scripting (XSS) vulnerabilities"
+author: saber-core
+tags: [web, xss, injection, owasp-top10]
+keywords: [xss, cross-site scripting, reflected xss, stored xss, dom xss]
+phase: [ANALYZE, EXPLOIT]
+modes: [PENTEST, BUG_BOUNTY, GRAY, CTF]
+
+inputs:
+  - name: target_url
+    type: string
+    required: true
+  - name: parameter
+    type: string
+    required: false
+
+tools:
+  - dalfox
+  - nuclei
+
+steps:
+  - id: dalfox_scan
+    description: "Scan for XSS with DalFox"
+    tool: dalfox
+    args: "url {target_url} --silence --output /workspace/output/dalfox_results.txt"
+    timeout: 600
+
+  - id: nuclei_xss
+    description: "Run Nuclei XSS templates"
+    tool: nuclei
+    args: "-u {target_url} -t cves/ -t vulnerabilities/ -tags xss -o /workspace/output/nuclei_xss.txt"
+    timeout: 600
+
+  - id: false_positive_check
+    description: "Verify XSS findings in browser"
+    action: fp_check
+
+thinking_hints: |
+  Consider the context where user input is reflected (HTML body, attribute,
+  JavaScript, URL). Different contexts require different payloads. Check for
+  CSP headers that may limit exploitability.
+
+fp_rules:
+  - pattern: "not reflected"
+    action: mark_as_not_vulnerable
+  - pattern: "WAF detected"
+    action: apply_evasion_and_retry

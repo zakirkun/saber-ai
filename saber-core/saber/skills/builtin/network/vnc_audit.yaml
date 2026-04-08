@@ -1,0 +1,50 @@
+name: vnc_audit
+version: "1.0"
+description: "Detect VNC services, check authentication bypass, and brute-force access"
+author: SABER Team
+tags: [network, recon, vnc, remote-access, brute-force, authentication]
+keywords: [vnc, remote framebuffer, realvnc, tightvnc, auth bypass, desktop]
+phase: RECON
+modes: [PENTEST, RED_TEAM]
+
+inputs:
+  - name: target
+    description: Target IP, CIDR, or hostname.
+    required: true
+
+tools:
+  - nmap
+  - hydra
+
+steps:
+  - id: vnc_detect_info
+    description: "Detect VNC service version and authentication requirements"
+    tool: nmap
+    action: exec
+    args: "-p 5900-5910 -sV --script vnc-info {{target}} -oN /workspace/output/vnc_nmap.txt"
+    timeout: 120
+
+  - id: vnc_auth_bypass
+    description: "Check for VNC authentication bypass (no-auth or weak security type)"
+    tool: nmap
+    action: exec
+    args: "-p 5900-5910 --script realvnc-auth-bypass {{target}} -oN /workspace/output/vnc_authbypass.txt"
+    timeout: 60
+
+  - id: vnc_brute_force
+    description: "Brute-force VNC password authentication via Hydra"
+    tool: hydra
+    action: exec
+    args: "-P /usr/share/seclists/Passwords/Common-Credentials/best110.txt vnc://{{target}} -t 4 -o /workspace/output/vnc_hydra.txt"
+    timeout: 300
+
+thinking_hints:
+  - "VNC with no authentication is an instant critical finding — full desktop access without credentials."
+  - "VNC uses a single shared password (no username) — password-only brute-force is sufficient."
+  - "Multiple VNC instances may run on consecutive ports (5900-5910); scan the full range."
+
+fp_rules:
+  - pattern: "protocol error"
+    action: retry_once
+  - pattern: "auth type: None"
+    action: escalate_critical

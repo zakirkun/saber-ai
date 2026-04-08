@@ -1,0 +1,52 @@
+name: compliance_mapping
+version: "1.0"
+description: "Map findings to OWASP Top 10, CWE, and NIST frameworks"
+author: SABER Team
+tags: [report, compliance, owasp, cwe, nist, mapping]
+keywords: [compliance, owasp top 10, cwe, nist, mapping, regulatory, standards, framework]
+phase: [REPORT]
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM]
+
+inputs:
+  - name: target
+    type: string
+    description: "Session ID or path to findings data."
+    required: true
+
+tools: []
+
+steps:
+  - id: owasp_mapping
+    description: "Map each finding to OWASP Top 10 2021 categories"
+    tool: ai
+    action: generate
+    args: "Map each finding from the session for {{target}} to the applicable OWASP Top 10 (2021) category: A01-Broken Access Control, A02-Cryptographic Failures, A03-Injection, A04-Insecure Design, A05-Security Misconfiguration, A06-Vulnerable Components, A07-Auth Failures, A08-Software Integrity Failures, A09-Logging Failures, A10-SSRF. Include justification for each mapping."
+    timeout: 180
+
+  - id: cwe_mapping
+    description: "Map findings to specific CWE identifiers"
+    tool: ai
+    action: generate
+    args: "Assign specific CWE (Common Weakness Enumeration) identifiers to each finding. Include CWE ID, name, description, and relevance. Cross-reference with MITRE ATT&CK techniques where applicable. Output to /workspace/output/compliance_mapping.md"
+    timeout: 180
+
+  - id: nist_mapping
+    description: "Map findings to NIST 800-53 controls and CSF categories"
+    tool: ai
+    action: generate
+    args: "Map findings to relevant NIST SP 800-53 controls and NIST Cybersecurity Framework (CSF) categories (Identify, Protect, Detect, Respond, Recover). Include control gaps and recommended controls. Append to /workspace/output/compliance_mapping.md"
+    timeout: 180
+
+  - id: compliance_summary
+    description: "Generate compliance gap summary"
+    tool: ai
+    action: generate
+    args: "Create a compliance summary table showing: Finding | OWASP | CWE | NIST Control | Gap Status. Add an overall compliance posture assessment and recommendations for achieving compliance. Append to /workspace/output/compliance_mapping.md"
+    timeout: 120
+
+thinking_hints:
+  - "A single finding may map to multiple OWASP categories and CWEs."
+  - "Include both the specific CWE and its parent category for context."
+  - "NIST mappings help organizations align security findings with governance requirements."
+
+fp_rules: []

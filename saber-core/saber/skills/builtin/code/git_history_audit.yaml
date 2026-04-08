@@ -1,0 +1,58 @@
+name: git_history_audit
+version: "1.0"
+description: "Scan git commit history for leaked secrets and sensitive data"
+author: SABER Team
+tags: [code, secrets, git, history, credentials]
+keywords: [git history, commit history, leaked secrets, git-secrets, gitleaks, past commits]
+phase: [ANALYZE]
+modes: [PENTEST, BUG_BOUNTY]
+
+inputs:
+  - name: target
+    type: string
+    description: "Repository URL or local path."
+    required: true
+
+tools:
+  - git-secrets
+  - gitleaks
+
+steps:
+  - id: clone_if_remote
+    description: "Clone repository if target is a remote URL"
+    tool: bash
+    action: exec
+    args: "-c 'if echo {{target}} | grep -qE \"^https?://|^git@\"; then git clone {{target}} /workspace/output/repo_clone; echo /workspace/output/repo_clone; else echo {{target}}; fi'"
+    timeout: 300
+
+  - id: gitleaks_history
+    description: "Scan full git history with Gitleaks"
+    tool: gitleaks
+    action: exec
+    args: "detect --source={{target}} --report-format=json --report-path=/workspace/output/gitleaks_history.json"
+    timeout: 900
+
+  - id: git_secrets_scan
+    description: "Scan with git-secrets for AWS keys and custom patterns"
+    tool: git-secrets
+    action: exec
+    args: "--scan -r {{target}} > /workspace/output/git_secrets_results.txt 2>&1"
+    timeout: 600
+
+  - id: summarize
+    description: "Generate summary of secrets found across commit history"
+    tool: bash
+    action: exec
+    args: "-c 'echo \"=== Git History Secret Scan Summary ===\"; echo \"Gitleaks findings:\"; cat /workspace/output/gitleaks_history.json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(f\\\"{len(d)} secrets found\\\")\" 2>/dev/null || echo \"0 secrets found\"; echo \"git-secrets findings:\"; wc -l < /workspace/output/git_secrets_results.txt' > /workspace/output/git_history_summary.txt"
+    timeout: 30
+
+thinking_hints:
+  - "Secrets removed in later commits are still exposed in git history."
+  - "Check for force-pushed branches and squashed commits that may hide secrets."
+  - "AWS keys, database passwords, and private keys in early commits are common finds."
+
+fp_rules:
+  - pattern: "example|REDACTED|placeholder"
+    action: mark_as_false_positive
+  - pattern: "revoked|rotated"
+    action: verify_if_still_valid

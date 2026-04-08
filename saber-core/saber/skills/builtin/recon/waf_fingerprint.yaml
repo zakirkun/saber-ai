@@ -1,0 +1,49 @@
+name: waf_fingerprint
+version: "1.0"
+description: "Identify Web Application Firewall vendor, version, and bypass characteristics"
+author: SABER Team
+tags: [recon, waf, firewall, fingerprint, detection]
+keywords: [waf detection, wafw00f, web application firewall, waf bypass, waf fingerprint]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - wafw00f
+  - httpx
+
+steps:
+  - id: step_1
+    description: "Fingerprint WAF vendor and version with wafw00f"
+    tool: wafw00f
+    action: exec
+    args: "{{target}} -a -o /workspace/output/waf_results.txt"
+    timeout: 120
+
+  - id: step_2
+    description: "Analyze HTTP response headers for WAF-specific signatures"
+    tool: httpx
+    action: exec
+    args: "-u {{target}} -silent -json -server -header-length -o /workspace/output/httpx_waf_headers.json"
+    timeout: 120
+
+  - id: step_3
+    description: "Send a malicious-looking probe to trigger WAF block pages"
+    tool: curl
+    action: exec
+    args: "-sk '{{target}}/?id=1%27%20OR%201=1--' -D /workspace/output/waf_block_headers.txt -o /workspace/output/waf_block_body.html"
+    timeout: 60
+
+thinking_hints:
+  - "Knowing the WAF vendor allows selection of specific evasion techniques for payload delivery."
+  - "Check for rate-limiting headers and cookie-based WAF tokens that reveal the protection layer."
+
+fp_rules:
+  - pattern: "No WAF detected"
+    action: verify
+  - pattern: "Generic detection"
+    action: verify

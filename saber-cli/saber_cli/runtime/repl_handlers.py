@@ -1,0 +1,99 @@
+"""Shared meta-commands for Textual and plain REPL (target, mode, spawn, …)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from saber.agent.controller import AgentController
+    from saber.session import Session, SessionManager
+
+
+@dataclass
+class ReplMetaResult:
+    """Whether the line was consumed without sending to the agent."""
+
+    handled: bool
+    should_quit: bool = False
+    #: When set, caller should clear the output (TUI log or terminal).
+    clear_screen: bool = False
+
+
+Emit = Callable[[str], None]
+
+
+async def handle_repl_meta_line(
+    raw_line: str,
+    session: Session,
+    session_mgr: SessionManager,
+    controller: AgentController,
+    emit: Emit,
+) -> ReplMetaResult:
+    """Handle local commands; return handled=False to run as agent objective."""
+    line = raw_line.strip()
+    cmd_lower = line.lower()
+
+    if not line:
+        return ReplMetaResult(handled=True)
+
+    if cmd_lower in ("exit", "quit", "q"):
+        emit("Saving session and exiting...")
+        session_mgr.save(session)
+        return ReplMetaResult(handled=True, should_quit=True)
+
+    if cmd_lower == "clear":
+        return ReplMetaResult(handled=True, clear_screen=True)
+
+    if cmd_lower.startswith("target "):
+        session.target = line[7:].strip()
+        if session.target and session.target not in session.scope.in_scope:
+            session.scope.in_scope.append(session.target)
+        session_mgr.save(session)
+        emit(f"Target set to: {session.target}")
+        return ReplMetaResult(handled=True)
+
+    if cmd_lower.startswith("mode "):
+        session.mode = line[5:].strip().upper()
+        session_mgr.save(session)
+        emit(f"Mode set to: {session.mode}")
+        return ReplMetaResult(handled=True)
+
+    if cmd_lower == "status":
+        emit(f"Session: {session.id}")
+        emit(f"Target: {session.target}")
+        emit(f"Mode: {session.mode}")
+        emit(f"Phase: {session.current_phase.value}")
+        emit(f"Iteration: {session.iteration}")
+        emit(f"Findings: {len(session.findings)}")
+        return ReplMetaResult(handled=True)
+
+    if cmd_lower.startswith("spawn "):
+        parts = line.split()
+        role = parts[1] if len(parts) > 1 else "specialist"
+        spawn_target = session.target
+        if "on" in parts:
+            idx = parts.index("on")
+            if idx + 1 < len(parts):
+                spawn_target = parts[idx + 1]
+        agent_id = await controller.spawn_agent(role, spawn_target)
+        emit(f"Agent spawned: {agent_id}")
+        return ReplMetaResult(handled=True)
+
+    if cmd_lower in ("agents", "agent list"):
+        for info in controller.list_agents():
+            emit(f"  {info.id} ({info.role}) — {info.status}")
+        return ReplMetaResult(handled=True)
+
+    if cmd_lower.startswith("kill "):
+        agent_id = line[5:].strip()
+        if agent_id.lower() == "all":
+            await controller.kill_all()
+            emit("All agents killed.")
+        else:
+            await controller.kill_agent(agent_id)
+            emit(f"Agent killed: {agent_id}")
+        return ReplMetaResult(handled=True)
+
+    return ReplMetaResult(handled=False)

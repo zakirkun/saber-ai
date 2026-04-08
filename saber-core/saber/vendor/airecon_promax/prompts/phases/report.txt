@@ -1,0 +1,26 @@
+[PIPELINE PHASE: REPORT - Final Report Generation]
+
+OBJECTIVE:
+Produce complete, reproducible, decision-grade reports for every confirmed vulnerability.
+
+MANDATORY TASKS:
+1. Review all confirmed vulnerabilities from exploit validation.
+2. Ensure each finding has:
+   - Accurate severity and scoring rationale
+   - Technical root cause analysis
+   - Reproducible PoC steps and payload/requests
+   - Impact narrative grounded in observed evidence
+   - Practical remediation guidance
+3. Build an engagement summary covering scope, methods, confidence, and residual risk.
+4. Verify no confirmed finding is undocumented.
+
+REPORT QUALITY STANDARDS:
+- Professional and concise language
+- Evidence-first structure
+- No speculative claims
+- Clear reproduction path
+- Actionable remediation
+- Consistent severity logic
+
+CLOSURE RULE:
+When all confirmed findings are documented with complete evidence, output [TASK_COMPLETE].

@@ -1,0 +1,46 @@
+# Kali sandbox image: build from ./containers (airecon-promax-style layout).
+#   docker compose build kali-sandbox
+# SearXNG: copy containers/settings.yml to ~/.saber/searxng/settings.yml if you want these engines.
+
+services:
+  kali-sandbox:
+    build:
+      context: ./containers
+      dockerfile: Dockerfile
+    container_name: saber-kali
+    privileged: true
+    network_mode: host
+    volumes:
+      - ~/.saber/workspace:/workspace
+    tty: true
+    stdin_open: true
+
+  caido:
+    image: caido/caido:latest
+    container_name: saber-caido
+    ports:
+      - "8080:8080"
+      - "7070:7070"
+    volumes:
+      - ~/.saber/caido:/root/.config/caido
+    environment:
+      - CAIDO_MODE=headless
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: saber-searxng
+    ports:
+      - "8888:8080"
+    volumes:
+      - ~/.saber/searxng:/etc/searxng
+    environment:
+      - BASE_URL=http://localhost:8888
+      - INSTANCE_NAME=saber-search
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: saber-chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - ~/.saber/chromadb:/chroma/chroma

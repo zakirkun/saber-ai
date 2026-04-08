@@ -1,0 +1,41 @@
+name: tech_fingerprint
+version: "1.0"
+description: "Fingerprint web technologies, frameworks, and server software"
+author: saber-core
+tags: [recon, fingerprint, technology, web, cms]
+keywords: [technology, fingerprint, whatweb, tech stack, framework, cms, wappalyzer]
+phase: [RECON]
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, GRAY, API, OSINT]
+
+inputs:
+  - name: target_url
+    type: string
+    required: true
+
+tools:
+  - whatweb
+  - httpx
+
+steps:
+  - id: whatweb_scan
+    description: "Detailed technology fingerprinting"
+    tool: whatweb
+    args: "{target_url} --log-json=/workspace/output/whatweb.json -v"
+    timeout: 120
+
+  - id: httpx_tech
+    description: "HTTP technology detection via headers"
+    tool: httpx
+    args: "-u {target_url} -tech-detect -status-code -title -server -cdn -json -o /workspace/output/httpx_tech.json"
+    timeout: 120
+
+  - id: header_analysis
+    description: "Analyze HTTP headers for security misconfigurations"
+    tool: curl
+    args: "-sI {target_url} -o /workspace/output/headers.txt"
+    timeout: 30
+
+thinking_hints: |
+  Look for version numbers in headers and response bodies. Check for
+  default error pages, admin panels, and known CMS fingerprints.
+  Technology detection helps prioritize which vulnerability checks to run.

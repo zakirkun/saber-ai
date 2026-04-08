@@ -1,0 +1,44 @@
+name: cms_detection
+version: "1.0"
+description: Fingerprint CMS technology stack using CMSeeK and WhatWeb scanners.
+author: SABER Team
+tags: [cms, detection, fingerprinting, reconnaissance]
+keywords: [cmseek, whatweb, fingerprint, technology, cms-detection, stack]
+phase: EXPLOIT
+modes: [PENTEST, BUG_BOUNTY]
+inputs:
+  - name: target
+    description: Target URL or domain.
+    required: true
+tools: [cmseek, whatweb]
+steps:
+  - id: step_1
+    description: Run CMSeeK for CMS detection and deep scanning.
+    tool: cmseek
+    action: exec
+    args: "cmseek -u {{target}} --batch --follow-redirect -o /workspace/output/cmseek_results"
+    timeout: 180
+
+  - id: step_2
+    description: Run WhatWeb for detailed web technology fingerprinting at aggression level 3.
+    tool: whatweb
+    action: exec
+    args: "whatweb {{target}} -a 3 --log-json=/workspace/output/whatweb_results.json --log-verbose=/workspace/output/whatweb_results.txt"
+    timeout: 120
+
+  - id: step_3
+    description: Run WhatWeb in verbose mode to extract additional technology details.
+    tool: whatweb
+    action: exec
+    args: "whatweb {{target}} -v -a 3 --color=never | tee /workspace/output/whatweb_verbose.txt"
+    timeout: 120
+
+thinking_hints:
+  - "CMS detection should be performed early to guide subsequent targeted scanning."
+  - "WhatWeb aggression level 3 performs additional requests to fingerprint technologies more accurately."
+
+fp_rules:
+  - pattern: "CMS: .*detected"
+    action: verify
+  - pattern: "WordPress|Joomla|Drupal|Magento"
+    action: verify

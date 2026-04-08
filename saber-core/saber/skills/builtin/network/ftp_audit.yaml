@@ -1,0 +1,50 @@
+name: ftp_audit
+version: "1.0"
+description: "Detect FTP services, check anonymous login, and test common credentials"
+author: SABER Team
+tags: [network, recon, ftp, anonymous, brute-force, file-transfer]
+keywords: [ftp, anonymous login, vsftpd, proftpd, default creds, file transfer]
+phase: RECON
+modes: [PENTEST, RED_TEAM]
+
+inputs:
+  - name: target
+    description: Target IP, CIDR, or hostname.
+    required: true
+
+tools:
+  - nmap
+  - hydra
+
+steps:
+  - id: ftp_detect_anon
+    description: "Detect FTP service version and check for anonymous login"
+    tool: nmap
+    action: exec
+    args: "-p 21 -sV --script ftp-anon,ftp-syst,ftp-bounce {{target}} -oN /workspace/output/ftp_nmap.txt"
+    timeout: 120
+
+  - id: ftp_vuln_check
+    description: "Check for known FTP vulnerabilities (vsftpd backdoor, ProFTPd exploits)"
+    tool: nmap
+    action: exec
+    args: "-p 21 --script ftp-vsftpd-backdoor,ftp-proftpd-backdoor {{target}} -oN /workspace/output/ftp_vuln.txt"
+    timeout: 120
+
+  - id: ftp_brute_creds
+    description: "Brute-force common FTP credentials via Hydra"
+    tool: hydra
+    action: exec
+    args: "-L /usr/share/seclists/Usernames/top-usernames-shortlist.txt -P /usr/share/seclists/Passwords/Common-Credentials/best15.txt ftp://{{target}} -t 4 -o /workspace/output/ftp_hydra.txt"
+    timeout: 300
+
+thinking_hints:
+  - "Anonymous FTP access can leak sensitive files — always list directory contents if login succeeds."
+  - "FTP transmits credentials in cleartext; successful logins can be sniffed on the wire."
+  - "vsftpd 2.3.4 contains a known backdoor — flag any instance of this exact version."
+
+fp_rules:
+  - pattern: "login incorrect"
+    action: suppress
+  - pattern: "connection refused"
+    action: mark_service_down

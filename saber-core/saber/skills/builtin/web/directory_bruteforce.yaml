@@ -1,0 +1,44 @@
+name: directory_bruteforce
+version: "1.0"
+description: "Discover hidden files and directories via brute-forcing"
+author: saber-core
+tags: [web, directory, bruteforce, fuzzing, enumeration]
+keywords: [directory, bruteforce, fuzzing, hidden files, ffuf, gobuster, dirsearch]
+phase: [RECON, ANALYZE]
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, GRAY, CTF]
+
+inputs:
+  - name: target_url
+    type: string
+    required: true
+  - name: wordlist
+    type: string
+    required: false
+
+tools:
+  - ffuf
+  - feroxbuster
+
+steps:
+  - id: ffuf_scan
+    description: "Fast directory bruteforce with ffuf"
+    tool: ffuf
+    args: "-u {target_url}/FUZZ -w /usr/share/wordlists/dirb/common.txt -mc 200,301,302,403 -o /workspace/output/ffuf_results.json -of json"
+    timeout: 600
+
+  - id: ferox_deep
+    description: "Recursive directory bruteforce with feroxbuster"
+    tool: feroxbuster
+    args: "-u {target_url} -w /usr/share/wordlists/dirb/common.txt --depth 3 -o /workspace/output/ferox_results.txt"
+    timeout: 900
+
+thinking_hints: |
+  Choose wordlists based on the technology stack. For PHP apps use php-specific
+  wordlists. Consider extensions (.php, .asp, .jsp). Check for backup files
+  (.bak, .old, .swp).
+
+fp_rules:
+  - pattern: "403 Forbidden"
+    action: note_and_try_bypass
+  - pattern: "all responses have same size"
+    action: filter_by_size_and_retry

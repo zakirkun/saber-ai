@@ -1,0 +1,50 @@
+name: email_harvesting
+version: "1.0"
+description: "Harvest email addresses associated with the target domain from public sources"
+author: SABER Team
+tags: [recon, email, osint, harvesting, contacts]
+keywords: [email harvesting, email discovery, contact enumeration, osint emails]
+phase: RECON
+modes: [PENTEST, BUG_BOUNTY, RED_TEAM, OSINT]
+
+inputs:
+  - name: target
+    description: Target domain, URL, or IP address.
+    required: true
+
+tools:
+  - subfinder
+  - httpx
+  - curl
+
+steps:
+  - id: step_1
+    description: "Query public sources for email addresses via crt.sh and related APIs"
+    tool: curl
+    action: exec
+    args: "-s 'https://crt.sh/?q=%25@{{target}}&output=json' | python3 -c \"import json,sys,re; data=json.load(sys.stdin); emails=set(re.findall(r'[\\w.+-]+@{{target}}', json.dumps(data))); [print(e) for e in sorted(emails)]\" > /workspace/output/emails_crtsh.txt"
+    timeout: 120
+
+  - id: step_2
+    description: "Enumerate subdomains to find mail server and MX records"
+    tool: subfinder
+    action: exec
+    args: "-d {{target}} -silent | grep -iE '(mail|mx|smtp|exchange)' > /workspace/output/mail_subdomains.txt"
+    timeout: 120
+
+  - id: step_3
+    description: "Verify discovered mail-related hosts are live"
+    tool: httpx
+    action: exec
+    args: "-l /workspace/output/mail_subdomains.txt -silent -status-code -title -o /workspace/output/mail_hosts_live.txt"
+    timeout: 120
+
+thinking_hints:
+  - "Harvested emails are useful for phishing simulations and password spraying in authorized engagements."
+  - "Cross-reference discovered emails with breach databases (with proper authorization) for credential stuffing risks."
+
+fp_rules:
+  - pattern: "no emails found"
+    action: verify
+  - pattern: "invalid JSON"
+    action: verify
