@@ -165,7 +165,15 @@ class DockerExecutor(BaseExecutor):
                 await asyncio.to_thread(self._container.start)
                 logger.info("container_started", name=self.container_name)
         except docker.errors.NotFound:
-            self._workspace.mkdir(parents=True, exist_ok=True)
+            volumes = {
+                str(self._workspace): {"bind": "/workspace", "mode": "rw"},
+            }
+            
+            # Auto-mount custom tools if absolute path is set
+            ppmap_host_path = self.config.custom_tools.ppmap_path
+            if ppmap_host_path and os.path.isabs(ppmap_host_path):
+                volumes[ppmap_host_path] = {"bind": "/tools/ppmap", "mode": "ro"}
+
             self._container = await asyncio.to_thread(
                 client.containers.run,
                 self.image,
@@ -173,9 +181,7 @@ class DockerExecutor(BaseExecutor):
                 detach=True,
                 tty=True,
                 stdin_open=True,
-                volumes={
-                    str(self._workspace): {"bind": "/workspace", "mode": "rw"},
-                },
+                volumes=volumes,
                 network_mode="host",
                 privileged=True,
             )

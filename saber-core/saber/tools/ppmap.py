@@ -23,7 +23,15 @@ class PpmapTool:
         self.config = config
         self.executor = executor
         self.guard = guard
-        self.path = Path(config.custom_tools.ppmap_path)
+        
+        # Check if we are in a sandbox
+        from saber.tools.docker import DockerExecutor
+        if isinstance(executor, DockerExecutor):
+            # In sandbox, we auto-mount to /tools/ppmap
+            self.path = Path("/tools/ppmap")
+        else:
+            self.path = Path(config.custom_tools.ppmap_path)
+            
         self.script_path = self.path / "ppmap.py"
 
     def validate_target(self, target: str) -> bool:
