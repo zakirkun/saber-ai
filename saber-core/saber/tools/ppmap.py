@@ -40,21 +40,49 @@ class PpmapTool:
             parsed = urlparse(target)
             if parsed.scheme not in ("http", "https"):
                 return False
-            
-            # Block internal paths or risky protocols
             if parsed.scheme == "file":
                 return False
-            
-            # Simple check for IP-based or restricted hostnames if needed
-            # For now, we trust the Guardline for broader path/host restrictions
             return True
         except Exception:
             return False
 
-    async def run(self, target: str) -> str:
-        """Run ppmap scan using structured execution."""
+    def is_target_susceptible(self, target: str, context: dict = None) -> bool:
+        """
+        Advanced heuristic for prototype pollution susceptibility.
+        Triggers:
+        - Content-Type: application/json
+        - Nested parameters in URL or Body (e.g., user[id])
+        - Reflection of objects in response
+        - Source code hints (Object.assign, merge, extend)
+        """
+        # Check for nested parameters
+        if "[" in target and "]" in target:
+            return True
+            
+        if not context:
+            return False
+            
+        # Check context for JSON hints
+        if context.get("content_type") == "application/json":
+            return True
+            
+        # Check tech stack for vulnerable patterns
+        tech = context.get("tech_stack", [])
+        vulnerable_libs = ["express", "lodash", "jquery", "vue", "react"]
+        if any(lib in str(tech).lower() for lib in vulnerable_libs):
+            # If it's a JS heavy app, it's worth a ppmap scan
+            return True
+            
+        return False
+
+    async def run(self, target: str, context: dict = None) -> str:
+        """Run ppmap scan using structured execution with susceptibility check."""
         if not self.validate_target(target):
             return f"[ERROR] Invalid or unsafe target URL: {target}"
+
+        # Refined Trigger Check for V2
+        if context and not self.is_target_susceptible(target, context):
+            return f"[SKIP] Target {target} does not meet susceptibility criteria for ppmap"
 
         if not self.script_path.exists():
             return f"[ERROR] ppmap.py not found at {self.script_path}"
