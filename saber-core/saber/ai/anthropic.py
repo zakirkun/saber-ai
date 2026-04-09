@@ -16,7 +16,12 @@ from saber.ai.base import (
     ThinkingResult,
     Tool,
 )
-from saber.ai.thinking import format_decide_prompt, format_plan_prompt, format_thinking_prompt
+from saber.ai.thinking import (
+    format_decide_prompt,
+    format_plan_prompt,
+    format_thinking_prompt,
+    select_action_from_decide_response,
+)
 from saber.config import AnthropicProviderConfig
 
 logger = structlog.get_logger()
@@ -89,10 +94,7 @@ class AnthropicProvider(AIProvider):
             [o.model_dump() for o in options], context
         )
         result = await self.think(prompt, {})
-        for i, opt in enumerate(options):
-            if str(i + 1) in result.output[:20]:
-                return opt
-        return options[0] if options else Action(name="noop")
+        return select_action_from_decide_response(options, result.output)
 
     async def generate(
         self,

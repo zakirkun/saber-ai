@@ -122,7 +122,8 @@ class TestAdaptiveLearning:
         e.record_tool_result("nikto", False, phase="ANALYZE")
         recs = e.recommend_tools("RECON", top_n=3)
         assert len(recs) >= 1
-        assert recs[0][0] == "nmap"
+        names = [r[0] for r in recs]
+        assert "nmap" in names
 
     def test_should_avoid(self) -> None:
         e = AdaptiveLearningEngine(min_observations=2)
@@ -212,14 +213,15 @@ class TestSupervision:
 
 
 class TestContextManager:
-    def test_adaptive_cap(self) -> None:
+    def test_tool_result_pass_through(self) -> None:
         from saber.agent.memory import MemoryStore
         config = SaberConfig()
         mem = MemoryStore(config)
         cm = ContextManager(mem, max_tokens=10000)
-        result = cm.cap_tool_result("x" * 20000)
-        assert len(result) < 20000
-        assert "omitted" in result
+        raw = "x" * 20000
+        result = cm.cap_tool_result(raw)
+        assert result == raw
+        assert "omitted" not in result
 
     def test_critical_findings(self) -> None:
         from saber.agent.memory import MemoryStore

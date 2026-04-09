@@ -90,8 +90,14 @@ class DockerConfig(BaseModel):
 
 
 class CaidoConfig(BaseModel):
+    #: Web UI / proxy listener (browser, docs).
     url: str = "http://127.0.0.1:8080"
+    #: Legacy REST assumption — prefer `graphql_url` for API access.
     api_url: str = "http://127.0.0.1:7070"
+    #: Caido GraphQL endpoint (see https://docs.caido.io/app/concepts/graphql).
+    graphql_url: str = "http://127.0.0.1:8080/graphql"
+    #: When false, `caido_*` tools are skipped with a clear message (host API, not Docker).
+    enabled: bool = True
 
 
 class SearXNGConfig(BaseModel):

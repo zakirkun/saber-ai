@@ -40,29 +40,9 @@ class ContextManager:
     def _usage_ratio(self) -> float:
         return self._token_count / max(self._max_tokens, 1)
 
-    def get_tool_result_cap(self) -> int:
-        """Adaptive cap based on context usage ratio."""
-        ratio = self._usage_ratio()
-        if ratio >= 0.90:
-            return 1000
-        if ratio >= 0.75:
-            return 1500
-        if ratio >= 0.60:
-            return 2000
-        if ratio >= 0.45:
-            return 3000
-        if ratio >= 0.30:
-            return 4000
-        return 6000
-
     def cap_tool_result(self, content: str) -> str:
-        cap = self.get_tool_result_cap()
-        if len(content) <= cap:
-            return content
-        head = int(cap * 0.70)
-        tail = int(cap * 0.10)
-        omitted = len(content) - head - tail
-        return content[:head] + f"\n...[{omitted} chars omitted]...\n" + content[-tail:]
+        """Return pentest tool output verbatim (no head/tail truncation)."""
+        return content
 
     def protect_content(self, text: str) -> None:
         """Mark content as protected — will survive compression."""
@@ -91,14 +71,14 @@ class ContextManager:
             if findings:
                 lines.append(f"## {sev} ({len(findings)})")
                 for f in findings[:10]:
-                    lines.append(f"  - {f.title}: {f.description[:120]}")
+                    lines.append(f"  - {f.title}: {f.description}")
                     if f.evidence:
-                        lines.append(f"    Evidence: {f.evidence[:80]}")
+                        lines.append(f"    Evidence: {f.evidence}")
                 if len(findings) > 10:
                     lines.append(f"  ... and {len(findings) - 10} more")
                 lines.append("")
 
-        text = "\n".join(lines)[:2000]
+        text = "\n".join(lines)
         self.protect_content(text)
         return text
 
@@ -163,67 +143,16 @@ class ContextManager:
         return total_freed
 
     def _step1_drop_stale_results(self) -> int:
-        """Replace old tool results with placeholders, keep recent 5."""
-        entries = self._entries
-        if len(entries) <= 8:
-            return 0
-
-        keep_recent = 5
-        freed = 0
-        cutoff = max(0, len(entries) - keep_recent)
-
-        for i in range(cutoff):
-            e = entries[i]
-            if e.role == "tool" and len(e.content) > 200:
-                old_len = len(e.content)
-                e.content = e.content[:100] + " ...[stale result dropped]"
-                freed += old_len - len(e.content)
-                e.token_estimate = len(e.content) // 3
-
-        if freed:
-            self._memory.short_term._total_tokens = sum(e.token_estimate for e in entries)
-            logger.debug("step1_stale_dropped", freed=freed)
-        return freed
+        """Preserve full tool outputs; do not truncate stale entries."""
+        return 0
 
     def _step2_strip_thinking(self) -> int:
-        """Strip metadata/verbose content from older entries."""
-        entries = self._entries
-        freed = 0
-
-        for i in range(max(0, len(entries) - 2)):
-            e = entries[i]
-            if e.metadata.get("type") == "thinking" and len(e.content) > 200:
-                old_len = len(e.content)
-                e.content = e.content[:150] + " ...[thinking truncated]"
-                freed += old_len - len(e.content)
-                e.token_estimate = len(e.content) // 3
-
-        if freed:
-            self._memory.short_term._total_tokens = sum(e.token_estimate for e in entries)
-            logger.debug("step2_thinking_stripped", freed=freed)
-        return freed
+        """Preserve thinking content; do not truncate."""
+        return 0
 
     def _step3_compress_old_outputs(self) -> int:
-        """Aggressively compress old tool outputs using head+tail."""
-        entries = self._entries
-        freed = 0
-        keep_recent = 3
-
-        for i in range(max(0, len(entries) - keep_recent)):
-            e = entries[i]
-            if e.role == "tool" and len(e.content) > 400:
-                old_len = len(e.content)
-                head = e.content[:150]
-                tail = e.content[-50:]
-                omitted = old_len - 200
-                e.content = f"{head}\n...[{omitted} chars compressed]...\n{tail}"
-                freed += old_len - len(e.content)
-                e.token_estimate = len(e.content) // 3
-
-        if freed:
-            self._memory.short_term._total_tokens = sum(e.token_estimate for e in entries)
-            logger.debug("step3_outputs_compressed", freed=freed)
-        return freed
+        """Preserve full tool outputs; do not head/tail compress."""
+        return 0
 
     async def _step4_llm_summarize(
         self, summarize_fn: Callable[[str], Awaitable[str]]
@@ -235,11 +164,11 @@ class ContextManager:
 
         split = len(entries) // 2
         old_entries = entries[:split]
-        old_text = "\n".join(f"[{e.role}] {e.content[:300]}" for e in old_entries)
+        old_text = "\n".join(f"[{e.role}] {e.content}" for e in old_entries)
         old_tokens = sum(e.token_estimate for e in old_entries)
 
         try:
-            summary = await summarize_fn(old_text[:4000])
+            summary = await summarize_fn(old_text)
         except Exception as exc:
             logger.warning("step4_summarize_failed", error=str(exc))
             return 0
@@ -292,20 +221,5 @@ class ContextManager:
         return max(0, freed)
 
     def compact_phase_context(self, from_phase: str) -> int:
-        """Compress context when transitioning phases."""
-        entries = self._entries
-        freed = 0
-        keep_recent = 5
-
-        for i in range(max(0, len(entries) - keep_recent)):
-            e = entries[i]
-            if e.role == "tool" and len(e.content) > 300:
-                old_len = len(e.content)
-                e.content = e.content[:200] + f" ...[{from_phase} phase output compacted]"
-                freed += old_len - len(e.content)
-                e.token_estimate = len(e.content) // 3
-
-        if freed:
-            self._memory.short_term._total_tokens = sum(e.token_estimate for e in entries)
-            logger.info("phase_compaction", from_phase=from_phase, freed=freed)
-        return freed
+        """Phase transitions do not truncate stored tool output."""
+        return 0

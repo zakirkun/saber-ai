@@ -232,7 +232,7 @@ class AdaptiveLearningEngine:
             "tool": tool,
             "phase": phase,
             "success": success,
-            "output_summary": output_summary[:500],
+            "output_summary": output_summary,
             "timestamp": time.time(),
         })
         if len(self._observations) > 500:

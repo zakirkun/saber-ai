@@ -74,7 +74,7 @@ class FindingVerifier:
         return VerificationResult(
             verified=verified,
             method=f"cross-validation with {strategy.tool}",
-            details=result.stdout[:500] if verified else result.stderr[:500],
+            details=result.stdout if verified else result.stderr,
         )
 
     def _find_strategy(self, finding: Finding) -> VerificationStrategy | None:

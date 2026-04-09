@@ -154,7 +154,7 @@ class FalsePositiveEngine:
 
         prompt = (
             f"Tool: {tool_name}\n"
-            f"Output (truncated):\n{output[:2000]}\n\n"
+            f"Output:\n{output}\n\n"
             f"{f'Context:{chr(10)}{ctx_str}' if ctx_str else ''}\n\n"
             "Is this output a real security finding or likely a false positive?\n"
             "Reason step-by-step. Then respond with JSON:\n"
@@ -183,7 +183,7 @@ class FalsePositiveEngine:
             return FPResult(
                 is_fp=is_fp,
                 confidence=0.5,
-                reason=response.content[:200],
+                reason=response.content,
             )
 
     async def check_finding(self, finding: Finding, context: dict[str, Any] | None = None) -> FPResult:

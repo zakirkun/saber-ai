@@ -146,7 +146,7 @@ def build_fp_system_addon(config: SaberConfig, knowledge: KnowledgeStore | None)
     base = catalog.system_saber()
     if not config.prompts.use_airecon_knowledge or not knowledge or not knowledge.enabled:
         return base
-    snippet = knowledge.owasp_snippet(max_chars=2000)
+    snippet = knowledge.owasp_snippet()
     if not snippet:
         return base
     return f"{base}\n\n## Reference\n{snippet}"

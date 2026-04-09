@@ -15,7 +15,7 @@ include = [
 ]
 
 [tool.poetry.dependencies]
-python = "^3.12"
+python = "^3.10"
 anthropic = ">=0.39.0"
 openai = ">=1.50.0"
 groq = ">=0.11.0"

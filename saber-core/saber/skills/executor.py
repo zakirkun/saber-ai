@@ -94,10 +94,19 @@ class SkillExecutor:
         self.docker = docker
 
     def _interpolate(self, template: str, variables: dict[str, str]) -> str:
-        """Replace {variable} placeholders in command args."""
+        """Replace {variable} and {{variable}} placeholders in command args."""
         result = template
         for key, value in variables.items():
-            result = result.replace(f"{{{key}}}", value)
+            if value is None:
+                continue
+            s = str(value)
+            # {{key}} before {key} so "{{target}}" does not become "{value}".
+            result = result.replace("{{" + key + "}}", s)
+        for key, value in variables.items():
+            if value is None:
+                continue
+            s = str(value)
+            result = result.replace("{" + key + "}", s)
         unresolved = re.findall(r"\{(\w+)\}", result)
         if unresolved:
             logger.warning("unresolved_variables", vars=unresolved)
@@ -117,10 +126,10 @@ class SkillExecutor:
             md = (skill.playbook_md or skill.thinking_hints or "").strip()
             blocks = _shell_blocks_from_markdown(md)
             if not blocks:
+                # Do not dump playbook text here — output should reflect tool execution only, not doc bodies.
                 result.combined_output = (
-                    "[SANDBOX] Markdown playbook has no ```bash / ```sh fenced block — "
-                    "nothing executed in Docker. Use YAML skills with `steps` or add a shell block.\n\n"
-                    + md[:6000]
+                    "[SANDBOX] No ```bash``` / ```sh``` fenced block in this playbook — nothing was run in Docker. "
+                    "Add a shell fence with commands, or use a YAML skill with `steps`.\n"
                 )
                 result.success = False
                 return result

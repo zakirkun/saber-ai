@@ -6,6 +6,7 @@ from rich.text import Text
 from saber import __version__
 
 BANNER_TEMPLATE = r"""
+
    ____    _    ____  _____ ____
   / ___|  / \  | __ )| ____|  _ \
   \___ \ / _ \ |  _ \|  _| | |_) |

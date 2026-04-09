@@ -13,6 +13,29 @@ logger = structlog.get_logger()
 
 _INDICATORS_RE = re.compile(r"^indicators:\s*(.+)$", re.MULTILINE | re.IGNORECASE)
 
+# Documentation / attribution files — not executable playbooks (avoid selecting CREDITS, README, etc.)
+_SKIP_MD_BASENAMES: frozenset[str] = frozenset(
+    n.lower()
+    for n in (
+        "CREDITS.md",
+        "README.md",
+        "LICENSE.md",
+        "CONTRIBUTING.md",
+        "CHANGELOG.md",
+        "CODE_OF_CONDUCT.md",
+        "SECURITY.md",
+    )
+)
+
+
+def _is_skippable_doc_markdown(path: Path) -> bool:
+    key = path.name.lower()
+    if key in _SKIP_MD_BASENAMES:
+        return True
+    if key.startswith("readme."):
+        return True
+    return False
+
 
 def load_markdown_skill(path: Path, base: Path | None = None) -> SkillDefinition:
     text = path.read_text(encoding="utf-8")
@@ -63,6 +86,9 @@ def load_markdown_directory(root: Path) -> list[SkillDefinition]:
     if not root.exists():
         return skills
     for md in sorted(root.rglob("*.md")):
+        if _is_skippable_doc_markdown(md):
+            logger.debug("md_skill_skip_doc", path=str(md))
+            continue
         try:
             skills.append(load_markdown_skill(md, base=root))
         except Exception as exc:

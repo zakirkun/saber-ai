@@ -67,7 +67,7 @@ class SkillRegistry:
         )
 
     def load_all(self, knowledge: KnowledgeStore | None = None) -> None:
-        self.load_builtin()
+        """Load community Markdown playbooks + user skills. Built-in YAML is disabled (community-only)."""
         self.load_community_airecon(knowledge)
         self.load_user_skills()
 
@@ -118,10 +118,26 @@ class SkillRegistry:
         return [self._skills[n] for n in names if n in self._skills]
 
     def find_by_phase(self, phase: str) -> list[SkillDefinition]:
-        return [s for s in self._skills.values() if phase.upper() in s.phase]
+        """Skills with empty ``phase`` apply to all phases (e.g. Markdown community playbooks)."""
+        p = phase.upper()
+        out: list[SkillDefinition] = []
+        for s in self._skills.values():
+            if not s.phase:
+                out.append(s)
+            elif p in {x.upper() for x in s.phase}:
+                out.append(s)
+        return out
 
     def find_by_mode(self, mode: str) -> list[SkillDefinition]:
-        return [s for s in self._skills.values() if mode.upper() in s.modes]
+        """Skills with empty ``modes`` apply to all modes."""
+        m = mode.upper()
+        out: list[SkillDefinition] = []
+        for s in self._skills.values():
+            if not s.modes:
+                out.append(s)
+            elif m in {x.upper() for x in s.modes}:
+                out.append(s)
+        return out
 
     def list_all(self) -> list[SkillDefinition]:
         return list(self._skills.values())

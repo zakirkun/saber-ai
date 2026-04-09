@@ -44,12 +44,12 @@ class KnowledgeStore:
         data = self.get_raw("file_extensions.json")
         return data if isinstance(data, dict) else {}
 
-    def owasp_snippet(self, max_chars: int = 4000) -> str:
+    def owasp_snippet(self) -> str:
         data = self.get_raw("owasp_rules.json")
         if not data:
             return ""
-        text = json.dumps(data, indent=2)[:max_chars]
-        return f"OWASP reference (truncated):\n{text}"
+        text = json.dumps(data, indent=2)
+        return f"OWASP reference:\n{text}"
 
     def tech_tool_hints(self, needle: str, max_items: int = 12) -> str:
         data = self.get_raw("tech_correlations.json")
@@ -62,24 +62,19 @@ class KnowledgeStore:
                 if needle_l in str(k).lower():
                     lines.append(f"- {k}: {v}")
                 elif isinstance(v, (dict, list)) and needle_l in json.dumps(v).lower():
-                    lines.append(f"- {k}: {str(v)[:200]}")
+                    lines.append(f"- {k}: {v}")
         if isinstance(data, list):
-            for item in data[:50]:
+            for item in data:
                 s = json.dumps(item)
                 if needle_l in s.lower():
-                    lines.append(s[:300])
+                    lines.append(s)
         return "\n".join(lines[:max_items])
 
-    def port_hints(self, port: int | str, max_chars: int = 1500) -> str:
+    def port_hints(self, _port: int | str) -> str:
         data = self.get_raw("port_correlations.json")
         if not data:
             return ""
-        blob = json.dumps(data)
-        key = str(port)
-        if key in blob:
-            idx = blob.find(key)
-            return blob[max(0, idx - 100) : idx + max_chars]
-        return blob[:max_chars]
+        return json.dumps(data)
 
     def verification_strings(self) -> list[str]:
         data = self.get_raw("verification_patterns.json")
@@ -136,20 +131,19 @@ class KnowledgeStore:
         phase: str = "",
         max_chars: int = 6000,
     ) -> str:
-        """Curated knowledge injection for prompts (bounded size)."""
+        """Curated knowledge injection for prompts (full content, no arbitrary truncation)."""
         if not self.enabled:
             return ""
         parts: list[str] = []
         ext = self.file_extensions()
         if ext:
-            parts.append("File extension categories: " + json.dumps(ext)[:800])
+            parts.append("File extension categories: " + json.dumps(ext))
         if target:
             host = target.split("//")[-1].split("/")[0].split(":")[0]
-            tech = self.tech_tool_hints(host[:20], max_items=5)
+            tech = self.tech_tool_hints(host, max_items=50)
             if tech:
                 parts.append("Tech correlation hints:\n" + tech)
-        owasp = self.owasp_snippet(max_chars=min(2500, max_chars // 2))
+        owasp = self.owasp_snippet()
         if owasp:
             parts.append(owasp)
-        text = "\n\n".join(parts)
-        return text[:max_chars]
+        return "\n\n".join(parts)

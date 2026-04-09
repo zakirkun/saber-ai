@@ -60,6 +60,9 @@ def test_skill_registry_community() -> None:
     assert r.count > 0
     found = r.search("subdomain enumeration")
     assert len(found) >= 1
+    # Markdown playbooks omit YAML phase; empty phase must match any pipeline phase.
+    recon = r.find_by_phase("RECON")
+    assert len(recon) == r.count
 
 
 @pytest.mark.skipif(

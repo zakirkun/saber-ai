@@ -16,7 +16,12 @@ from saber.ai.base import (
     ThinkingResult,
     Tool,
 )
-from saber.ai.thinking import format_decide_prompt, format_plan_prompt, format_thinking_prompt
+from saber.ai.thinking import (
+    format_decide_prompt,
+    format_plan_prompt,
+    format_thinking_prompt,
+    select_action_from_decide_response,
+)
 from saber.config import GroqProviderConfig
 
 logger = structlog.get_logger()
@@ -62,10 +67,7 @@ class GroqProvider(AIProvider):
     async def decide(self, options: list[Action], context: dict[str, Any]) -> Action:
         prompt = format_decide_prompt([o.model_dump() for o in options], context)
         response = await self.generate([Message(content=prompt)])
-        for i, opt in enumerate(options):
-            if str(i + 1) in response.content[:20]:
-                return opt
-        return options[0] if options else Action(name="noop")
+        return select_action_from_decide_response(options, response.content)
 
     async def generate(
         self,

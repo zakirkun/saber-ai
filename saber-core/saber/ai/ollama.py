@@ -22,6 +22,7 @@ from saber.ai.thinking import (
     format_plan_prompt,
     format_thinking_prompt,
     parse_thinking_blocks,
+    select_action_from_decide_response,
 )
 from saber.config import OllamaProviderConfig
 
@@ -97,10 +98,7 @@ class OllamaProvider(AIProvider):
     async def decide(self, options: list[Action], context: dict[str, Any]) -> Action:
         prompt = format_decide_prompt([o.model_dump() for o in options], context)
         result = await self.think(prompt, {})
-        for i, opt in enumerate(options):
-            if str(i + 1) in result.output[:20]:
-                return opt
-        return options[0] if options else Action(name="noop")
+        return select_action_from_decide_response(options, result.output)
 
     async def generate(
         self,
