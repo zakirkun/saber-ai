@@ -89,6 +89,18 @@ class DockerConfig(BaseModel):
     compose_file: str = ""
 
 
+class ExecutorConfig(BaseModel):
+    """Configuration for host or container execution."""
+    type: str = "container"  # "container" or "host"
+    safe_mode: bool = True
+    #: If not empty, only these tools can be executed in host mode.
+    allowed_tools: list[str] = Field(default_factory=list)
+    #: Blocked commands/patterns (e.g. rm, dd, mkfs).
+    blocked_commands: list[str] = Field(default_factory=lambda: ["rm", "dd", "mkfs", "shutdown", "reboot", "sudo", "su"])
+    #: Blocked paths for file operations or redirects.
+    protected_paths: list[str] = Field(default_factory=lambda: ["/etc", "/root", "/boot", "/var/log", "/home/*/.ssh", "/home/*/.bashrc"])
+
+
 class CaidoConfig(BaseModel):
     #: Web UI / proxy listener (browser, docs).
     url: str = "http://127.0.0.1:8080"
@@ -154,10 +166,16 @@ class PromptsConfig(BaseModel):
     inject_phase_prompts: bool = True
 
 
+class CustomToolsConfig(BaseModel):
+    """Configuration for external security tools."""
+    ppmap_path: str = "/home/lota1337/python/pentest_proto"
+
+
 class SaberConfig(BaseModel):
     version: str = "1.0"
     ai: AIConfig = Field(default_factory=AIConfig)
     docker: DockerConfig = Field(default_factory=DockerConfig)
+    executor: ExecutorConfig = Field(default_factory=ExecutorConfig)
     caido: CaidoConfig = Field(default_factory=CaidoConfig)
     searxng: SearXNGConfig = Field(default_factory=SearXNGConfig)
     chromadb: ChromaDBConfig = Field(default_factory=ChromaDBConfig)
@@ -167,6 +185,7 @@ class SaberConfig(BaseModel):
     report: ReportConfig = Field(default_factory=ReportConfig)
     knowledge: KnowledgeConfig = Field(default_factory=KnowledgeConfig)
     prompts: PromptsConfig = Field(default_factory=PromptsConfig)
+    custom_tools: CustomToolsConfig = Field(default_factory=CustomToolsConfig)
 
 
 def load_config() -> SaberConfig:

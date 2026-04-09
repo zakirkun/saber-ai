@@ -10,6 +10,7 @@ import structlog
 from saber.agent.decision import Decision
 from saber.tools.caido_dispatch import is_caido_tool, run_caido_tool
 from saber.tools.caido_graphql import CaidoGraphQLClient
+from saber.tools.guard import GuardError
 
 logger = structlog.get_logger()
 
@@ -65,10 +66,24 @@ class _LoopToolExecMixin:
             )
 
         if not (decision.command or "").strip():
+            # If it's ppmap, the command might be empty but the tool is set
+            if decision.tool == "ppmap":
+                return await self.ppmap.run(target)
             return "No command to run"
 
+        # Apply Security Guardlines
+        try:
+            # Special handling for ppmap wrapper
+            if decision.tool == "ppmap" or (decision.command and decision.command.startswith("ppmap ")):
+                 return await self.ppmap.run(target)
+
+            self.guard.validate(decision.command)
+        except GuardError as exc:
+            self._emit(f"[GUARDLINE] Blocked: {exc.reason} - {exc.message}")
+            return f"[BLOCKED] Security violation: {exc.message}"
+
         for attempt in range(self.MAX_RETRIES):
-            exec_result = await self.docker.exec(decision.command)
+            exec_result = await self.executor.exec(decision.command)
             if exec_result.timed_out:
                 logger.warning("command_timeout", command=decision.command[:100], attempt=attempt)
                 continue
