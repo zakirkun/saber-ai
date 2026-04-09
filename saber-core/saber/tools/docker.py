@@ -28,14 +28,6 @@ _CONTAINER_GONE_MARKERS = [
 
 
 @dataclass
-class ExecResult:
-    exit_code: int
-    stdout: str
-    stderr: str
-    timed_out: bool = False
-
-
-@dataclass
 class HealthStatus:
     healthy: bool = True
     container_running: bool = True
@@ -44,7 +36,10 @@ class HealthStatus:
     recovery_count: int = 0
 
 
-class DockerExecutor:
+from saber.tools.base import BaseExecutor, ExecResult
+
+
+class DockerExecutor(BaseExecutor):
     """Manages the Kali Linux container for tool execution with health monitoring."""
 
     HEALTH_CHECK_ATTEMPTS = 5
@@ -264,28 +259,38 @@ class DockerExecutor:
                 logger.error("recovery_failed", error=str(exc), failures=self._consecutive_recovery_failures)
                 return False
 
-    async def exec(self, command: str, timeout: int | None = None) -> ExecResult:
+    async def exec(self, command: str | list[str], timeout: int | None = None) -> ExecResult:
         """Execute a command inside the Kali sandbox container (never on the host)."""
-        stripped = (command or "").strip()
-        if not stripped:
-            logger.info("docker_exec_skipped", reason="empty_command")
-            return ExecResult(
-                exit_code=0,
-                stdout="[SANDBOX] Empty command skipped (nothing sent to Docker).\n",
-                stderr="",
-            )
+        is_list = isinstance(command, list)
+        if is_list:
+            args = [str(a) for a in command if a]
+            if not args:
+                return ExecResult(exit_code=0, stdout="", stderr="")
+            stripped = " ".join(args)
+            exec_cmd = args
+        else:
+            stripped = (command or "").strip()
+            if not stripped:
+                logger.info("docker_exec_skipped", reason="empty_command")
+                return ExecResult(
+                    exit_code=0,
+                    stdout="[SANDBOX] Empty command skipped (nothing sent to Docker).\n",
+                    stderr="",
+                )
+            # Legacy shell wrapped execution
+            exec_cmd = ["bash", "-lc", stripped]
 
         if self._container is None:
             await self.ensure_container()
 
         effective_timeout = timeout or self.timeout
-        logger.info("docker_exec", command=stripped[:200], timeout=effective_timeout)
+        logger.info("docker_exec", command=stripped[:200], timeout=effective_timeout, structured=is_list)
 
         try:
             result = await asyncio.wait_for(
                 asyncio.to_thread(
                     self._container.exec_run,
-                    ["bash", "-lc", stripped],
+                    exec_cmd,
                     workdir="/workspace",
                     demux=True,
                 ),
@@ -316,16 +321,23 @@ class DockerExecutor:
 
                 recovered = await self._auto_recover()
                 if recovered:
-                    return await self.exec(stripped, timeout)
+                    return await self.exec(command, timeout)
                 return ExecResult(exit_code=-2, stdout="", stderr=f"Container lost and recovery failed: {error_str}")
 
             return ExecResult(exit_code=-1, stdout="", stderr=error_str)
 
-    async def exec_stream(self, command: str) -> AsyncIterator[str]:
-        """Execute a command and stream output line by line."""
-        stripped = (command or "").strip()
-        if not stripped:
-            return
+    async def exec_stream(self, command: str | list[str]) -> AsyncIterator[str]:
+        """Execute a command inside the container and stream output."""
+        is_list = isinstance(command, list)
+        if is_list:
+            exec_cmd = [str(a) for a in command if a]
+            if not exec_cmd:
+                return
+        else:
+            stripped = (command or "").strip()
+            if not stripped:
+                return
+            exec_cmd = ["bash", "-lc", stripped]
 
         if self._container is None:
             await self.ensure_container()
@@ -333,7 +345,7 @@ class DockerExecutor:
         exec_handle = await asyncio.to_thread(
             self._container.client.api.exec_create,
             self._container.id,
-            ["bash", "-lc", stripped],
+            exec_cmd,
             workdir="/workspace",
         )
 
@@ -348,25 +360,25 @@ class DockerExecutor:
             for line in text.splitlines(keepends=True):
                 yield line
 
-    async def put_file(self, local_path: str, container_path: str) -> None:
+    async def put_file(self, local_path: str, remote_path: str) -> None:
         import io
         import tarfile
 
         local = Path(local_path)
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w") as tar:
-            tar.add(str(local), arcname=Path(container_path).name)
+            tar.add(str(local), arcname=Path(remote_path).name)
         buf.seek(0)
 
-        parent = str(Path(container_path).parent)
+        parent = str(Path(remote_path).parent)
         await asyncio.to_thread(self._container.put_archive, parent, buf)
 
-    async def get_file(self, container_path: str, local_path: str) -> None:
+    async def get_file(self, remote_path: str, local_path: str) -> None:
         import io
         import tarfile
 
         stream, _ = await asyncio.to_thread(
-            self._container.get_archive, container_path
+            self._container.get_archive, remote_path
         )
         buf = io.BytesIO()
         for chunk in stream:

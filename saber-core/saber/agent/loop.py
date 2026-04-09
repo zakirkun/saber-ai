@@ -27,7 +27,11 @@ from saber.fp_check.engine import FalsePositiveEngine
 from saber.knowledge.store import KnowledgeStore
 from saber.session import Finding, Phase, Session, SessionManager
 from saber.skills.executor import SkillExecutor
+from saber.tools.base import BaseExecutor, ExecResult
 from saber.tools.docker import DockerExecutor
+from saber.tools.local import LocalExecutor
+from saber.tools.guard import CommandGuard, GuardError
+from saber.tools.ppmap import PpmapTool
 from saber.tools.sandbox import Sandbox
 from saber.tools.toolkit import ToolRegistry
 
@@ -72,7 +76,7 @@ class AgentLoop:
         session: Session,
         router: AIRouter,
         memory: MemoryStore,
-        docker: DockerExecutor,
+        executor: BaseExecutor,
         sandbox: Sandbox,
         planner: TaskPlanner,
         decision_engine: DecisionEngine,
@@ -90,7 +94,10 @@ class AgentLoop:
         self.session = session
         self.router = router
         self.memory = memory
-        self.docker = docker
+        self.executor = executor
+        self.guard = CommandGuard(config.executor)
+        self.ppmap = PpmapTool(config, executor, self.guard)
+        
         self.sandbox = sandbox
         self.planner = planner
         self.decision = decision_engine
@@ -134,7 +141,8 @@ class AgentLoop:
         result = SessionResult(session_id=self.session.id)
 
         try:
-            await self.docker.ensure_container()
+            if hasattr(self.executor, "ensure_container"):
+                await self.executor.ensure_container() # type: ignore
             self.sandbox.initialize()
             await self.memory.initialize(self.session.id)
 
@@ -164,8 +172,8 @@ class AgentLoop:
 
                 self.session.iteration = iteration
 
-                if not await self.docker.is_healthy():
-                    self._emit("[HEALTH] Container unhealthy, recovering...")
+                if not await self.executor.is_healthy():
+                    self._emit("[HEALTH] Execution environment semi-unhealthy, attempting recovery...")
 
                 iter_result = await self._execute_iteration(iteration, objective)
                 result.iterations = iteration + 1
@@ -486,8 +494,19 @@ class AgentLoop:
         if not self._check_scope(target):
             return "[BLOCKED] Target out of scope"
 
+        # Apply Security Guardlines
+        try:
+            # Special handling for ppmap wrapper
+            if decision.tool == "ppmap" or decision.command.startswith("ppmap "):
+                return await self.ppmap.run(target)
+
+            self.guard.validate(decision.command)
+        except GuardError as exc:
+            self._emit(f"[GUARDLINE] Blocked: {exc.reason} - {exc.message}")
+            return f"[BLOCKED] Security violation: {exc.message}"
+
         for attempt in range(self.MAX_RETRIES):
-            exec_result = await self.docker.exec(decision.command)
+            exec_result = await self.executor.exec(decision.command)
             if exec_result.timed_out:
                 logger.warning("command_timeout", command=decision.command[:100], attempt=attempt)
                 continue
