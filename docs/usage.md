@@ -142,8 +142,10 @@ saber session delete <ID>
 # Modes and phases
 saber mode list
 saber mode set BUG_BOUNTY
+saber mode set RED_TEAM --session <SESSION_ID>
 saber phase list
 saber phase jump EXPLOIT
+saber phase jump EXPLOIT --session <SESSION_ID>
 
 # Workspace
 saber workspace list
