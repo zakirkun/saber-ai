@@ -25,6 +25,36 @@ cd saber-core && poetry install && cd ..
 cd saber-cli && poetry install && cd ..
 ```
 
+## Updating dependencies/tools
+
+Use the same Poetry patterns across SABER docs and workflows:
+
+```bash
+# Update all dependencies for one package
+cd saber-core
+poetry update
+
+# Update a specific dependency for one package
+poetry update pydantic
+
+# Switch to the CLI package and do the same
+cd ../saber-cli
+poetry update
+poetry update textual typer
+```
+
+For running commands inside managed environments, prefer `poetry run ...`:
+
+```bash
+# Run CLI commands from the saber-cli environment
+cd saber-cli
+poetry run saber start --target example.com --mode PENTEST
+
+# Run Python/test commands from the package environment
+cd ../saber-core
+poetry run pytest tests/ -q
+```
+
 > **Tip:** Both packages share a virtual environment when Poetry is configured
 > with `virtualenvs.in-project = true`. If you prefer a single environment,
 > create one at the repository root and point both packages to it.
@@ -35,21 +65,21 @@ Run the interactive wizard to set your AI provider, API keys, and Docker
 preferences:
 
 ```bash
-saber config wizard
+poetry run saber config wizard
 ```
 
 For a minimal setup (provider + API key only):
 
 ```bash
-saber config wizard --quick
+poetry run saber config wizard --quick
 ```
 
 The wizard writes `~/.saber/config.json`. You can also edit values directly:
 
 ```bash
-saber config set ai.primary anthropic
-saber config set ai.providers.anthropic.api_key sk-ant-…
-saber config show
+poetry run saber config set ai.primary anthropic
+poetry run saber config set ai.providers.anthropic.api_key sk-ant-…
+poetry run saber config show
 ```
 
 ### Configuration Sections
@@ -82,7 +112,7 @@ Once built, `saber start` will automatically run `docker compose up -d` if any
 services are not running. To bypass this behaviour:
 
 ```bash
-saber start --skip-compose
+poetry run saber start --skip-compose
 ```
 
 ## Starting SABER
@@ -90,9 +120,9 @@ saber start --skip-compose
 ### Textual TUI (Default)
 
 ```bash
-saber start --target example.com
-saber start --target example.com --mode RED_TEAM
-saber start --resume <SESSION_ID>
+poetry run saber start --target example.com
+poetry run saber start --target example.com --mode RED_TEAM
+poetry run saber start --resume <SESSION_ID>
 ```
 
 The TUI opens a full-screen interface with:
@@ -105,7 +135,7 @@ The TUI opens a full-screen interface with:
 ### Plain REPL
 
 ```bash
-saber start --target example.com --plain
+poetry run saber start --target example.com --plain
 ```
 
 Provides a line-by-line Rich console without full-screen rendering. Ideal for SSH
@@ -135,28 +165,28 @@ These commands work outside the interactive session:
 
 ```bash
 # Sessions
-saber session list
-saber session resume <ID>
-saber session delete <ID>
+poetry run saber session list
+poetry run saber session resume <ID>
+poetry run saber session delete <ID>
 
 # Modes and phases
-saber mode list
-saber mode set BUG_BOUNTY
-saber phase list
-saber phase jump EXPLOIT
+poetry run saber mode list
+poetry run saber mode set BUG_BOUNTY
+poetry run saber phase list
+poetry run saber phase jump EXPLOIT
 
 # Workspace
-saber workspace list
-saber workspace open <SESSION_ID>
+poetry run saber workspace list
+poetry run saber workspace open <SESSION_ID>
 
 # Checklist
-saber checklist generate --target example.com
+poetry run saber checklist generate --target example.com
 
 # Configuration
-saber config show
-saber config get ai.primary
-saber config set agent.max_iterations 300
-saber config wizard
+poetry run saber config show
+poetry run saber config get ai.primary
+poetry run saber config set agent.max_iterations 300
+poetry run saber config wizard
 ```
 
 ## Keyboard Shortcuts (TUI)
@@ -190,5 +220,5 @@ Generate a report at any time:
 generate report
 
 # Or programmatically via the engine:
-python -c "from saber.report.generator import ReportGenerator; ..."
+poetry run python -c "from saber.report.generator import ReportGenerator; ..."
 ```

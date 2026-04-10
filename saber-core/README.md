@@ -76,9 +76,12 @@ cd saber-core
 poetry install
 ```
 
+For dependency/tooling updates and package-scoped `poetry update` patterns, see
+[`docs/usage.md#updating-dependenciestools`](../docs/usage.md#updating-dependenciestools).
+
 ## Running Tests
 
 ```bash
 cd saber-core
-python -m pytest tests/ -q
+poetry run pytest tests/ -q
 ```

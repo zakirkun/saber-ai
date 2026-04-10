@@ -40,16 +40,24 @@ cd saber-core && poetry install
 # 2. Install the CLI / TUI front-end
 cd ../saber-cli && poetry install
 
-# 3. (Optional) Build the Kali sandbox image — `saber start` will run
+# 3. (Optional) Update dependencies
+poetry update
+# or update selected packages
+poetry update textual typer
+
+# 4. (Optional) Build the Kali sandbox image — `saber start` will run
 #    `docker compose up -d` automatically if containers are not running.
 cd ../docker && docker compose build kali-sandbox
 
-# 4. Launch SABER (Textual full-screen UI by default)
-saber start --target example.com --mode PENTEST
+# 5. Launch SABER (Textual full-screen UI by default)
+cd ../saber-cli && poetry run saber start --target example.com --mode PENTEST
 
-# 5. Or use the plain Rich REPL
-saber start --target example.com --plain
+# 6. Or use the plain Rich REPL
+poetry run saber start --target example.com --plain
 ```
+
+For the canonical dependency/tooling workflow (including package-scoped update examples), see
+[`docs/usage.md#updating-dependenciestools`](docs/usage.md#updating-dependenciestools).
 
 > **Note:** When invoked from within this repository (or any ancestor directory that
 > contains `docker/docker-compose.yml`), `saber start` will automatically detect and

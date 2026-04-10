@@ -41,36 +41,39 @@ poetry install
 ```
 
 > `saber-core` is declared as a path dependency and will be installed automatically.
+>
+> For dependency/tooling updates (including package-scoped `poetry update` examples), see
+> [`docs/usage.md#updating-dependenciestools`](../docs/usage.md#updating-dependenciestools).
 
 ## Usage
 
 ```bash
 # Launch the Textual TUI (default)
-saber start --target example.com
+poetry run saber start --target example.com
 
 # Launch the Textual TUI with a specific mode
-saber start --target example.com --mode RED_TEAM
+poetry run saber start --target example.com --mode RED_TEAM
 
 # Use the plain Rich REPL instead
-saber start --target example.com --plain
+poetry run saber start --target example.com --plain
 
 # Resume a previous session
-saber start --resume <SESSION_ID>
+poetry run saber start --resume <SESSION_ID>
 
 # Skip automatic Docker Compose startup
-saber start --target example.com --skip-compose
+poetry run saber start --target example.com --skip-compose
 ```
 
 ### Administrative Commands
 
 ```bash
-saber session  list | resume <ID> | delete <ID>
-saber mode     list | set <MODE>
-saber phase    list | jump <PHASE>
-saber agent    spawn | list | kill <ID|all>
-saber checklist generate | show
-saber workspace open | list | export
-saber config   show | get <KEY> | set <KEY> <VALUE> | wizard [--quick]
+poetry run saber session  list | resume <ID> | delete <ID>
+poetry run saber mode     list | set <MODE>
+poetry run saber phase    list | jump <PHASE>
+poetry run saber agent    spawn | list | kill <ID|all>
+poetry run saber checklist generate | show
+poetry run saber workspace open | list | export
+poetry run saber config   show | get <KEY> | set <KEY> <VALUE> | wizard [--quick]
 ```
 
 ## TUI Layout
