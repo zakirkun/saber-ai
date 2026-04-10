@@ -111,8 +111,12 @@ The `docker/` directory ships a Compose file that orchestrates four services:
 
 The Kali image (`docker/containers/Dockerfile`) is based on the
 [airecon-promax container layout](https://github.com/yuusha-project/airecon-promax/tree/main/airecon/containers)
-and ships with 100+ preinstalled reconnaissance, exploitation, and post-exploitation
-tools, a non-root `pentester` user, and a self-signed CA for proxy interception.
+and ships with an updated toolchain across Kali packages, Go binaries, pipx
+packages, npm utilities, and git-cloned tooling. Current highlights include:
+`nmap`, `nuclei`, `ffuf`, `httpx`, `katana`, `dnsx`, `dalfox`, `interactsh-client`,
+`netexec`, `sqlmap`, `nikto`, `wpscan`, `semgrep`, `wfuzz`, `wappalyzer`,
+`jwt_tool`, `tplmap`, `GraphQLmap`, `RustScan`, `x8`, and `kiterunner`, plus a
+non-root `pentester` user and a self-signed CA for proxy interception.
 
 ## Configuration
 

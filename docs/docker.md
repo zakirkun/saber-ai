@@ -32,16 +32,20 @@ The Dockerfile (`docker/containers/Dockerfile`) is based on the
 and installs:
 
 - **System packages** — build tools, networking utilities, Python 3, Go, Node.js.
-- **Kali repository tools** — nmap, masscan, subfinder, nuclei, sqlmap, ffuf,
-  feroxbuster, hydra, wpscan, nikto, and dozens more.
-- **Go tools** — httpx, katana, dnsx, gospider, dalfox, gau, waybackurls, and
-  40+ additional binaries compiled from source.
-- **Python tools (pipx)** — arjun, dirsearch, wafw00f, semgrep, shodan, ghauri,
-  NetExec, and many others.
-- **Node.js tools** — retire, eslint, wappalyzer, jwt-cracker.
-- **Git-cloned tools** — LinkFinder, tplmap, Corsy, jwt_tool, CMSeeK, and more.
-- **Pre-compiled binaries** — RustScan, kiterunner, Amass v3, x8, nrich.
-- **Privilege escalation** — linpeas, pspy64.
+- **Kali repository tools** — `nmap`, `masscan`, `subfinder`, `naabu`, `nuclei`,
+  `sqlmap`, `ffuf`, `feroxbuster`, `dnsrecon`, `nikto`, `wpscan`, `hydra`, `john`,
+  `hashcat`, `exploitdb`, `zaproxy`, `sublist3r`, and more.
+- **Go tools** — `httpx`, `katana`, `dnsx`, `tlsx`, `vulnx`, `interactsh-client`,
+  `shuffledns`, `urlfinder`, `dalfox`, `gau`, `waybackurls`, `gitleaks`,
+  `fingerprintx`, `crlfuzz`, `kxss`, `ffuf`, `nowaf`, and additional binaries.
+- **Python tools (pipx)** — `arjun`, `dirsearch`, `wafw00f`, `semgrep`, `bandit`,
+  `shodan`, `ghauri`, `netexec`, `scoutsuite`, `pacu`, `cloud_enum`, `GQLSpection`,
+  `xnLinkFinder`, `wfuzz`, `whatwaf`, and more.
+- **Node.js tools** — `retire`, `eslint`, `js-beautify`, `jshint`, `wappalyzer`,
+  `jwt-cracker`.
+- **Git-cloned tools** — `jwt_tool`, `tplmap`, `Corsy`, `LinkFinder`, `JS-Snooper`,
+  `jsniper.sh`, `testssl.sh`, `GraphQLmap`, `GitHunter`, and others.
+- **Pre-compiled binaries** — `RustScan`, `kiterunner`, `Amass v3.23.3`, `x8`, `nrich`.
 - **Caido CLI** — in-container proxy setup via `caido-setup` script.
 - **Self-signed CA** — for transparent proxy interception.
 

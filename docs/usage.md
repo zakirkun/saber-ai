@@ -75,8 +75,11 @@ docker compose build kali-sandbox
 ```
 
 > This step may take 30–60 minutes depending on your connection speed; the image
-> installs 100+ offensive tools from Kali repositories, Go modules, Python
-> packages (pipx), npm packages, and pre-compiled binaries.
+> installs a large offensive/security toolset from Kali repositories, Go modules,
+> Python packages (pipx), npm packages, and pre-compiled binaries (for example:
+> `nmap`, `nuclei`, `ffuf`, `sqlmap`, `httpx`, `katana`, `dnsx`, `dalfox`,
+> `interactsh-client`, `netexec`, `semgrep`, `wfuzz`, `wappalyzer`, `RustScan`,
+> `x8`, and `kiterunner`).
 
 Once built, `saber start` will automatically run `docker compose up -d` if any
 services are not running. To bypass this behaviour:
