@@ -67,7 +67,7 @@ saber config show
 
 ## Building the Docker Stack
 
-The first time you run SABER, the Kali sandbox image must be built:
+The first time you run SABER, build the Kali sandbox image (this also refreshes the bundled tools):
 
 ```bash
 cd docker
@@ -75,8 +75,15 @@ docker compose build kali-sandbox
 ```
 
 > This step may take 30–60 minutes depending on your connection speed; the image
-> installs 100+ offensive tools from Kali repositories, Go modules, Python
-> packages (pipx), npm packages, and pre-compiled binaries.
+> installs and updates tooling from Kali repositories, Go modules, pipx, npm,
+> git-sourced security projects, and pre-compiled binaries.
+>
+> To force a full tool refresh later:
+>
+> ```bash
+> cd docker
+> docker compose build --pull --no-cache kali-sandbox
+> ```
 
 Once built, `saber start` will automatically run `docker compose up -d` if any
 services are not running. To bypass this behaviour:

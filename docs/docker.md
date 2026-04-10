@@ -31,18 +31,15 @@ The Dockerfile (`docker/containers/Dockerfile`) is based on the
 [airecon-promax container layout](https://github.com/yuusha-project/airecon-promax/tree/main/airecon/containers)
 and installs:
 
-- **System packages** — build tools, networking utilities, Python 3, Go, Node.js.
-- **Kali repository tools** — nmap, masscan, subfinder, nuclei, sqlmap, ffuf,
-  feroxbuster, hydra, wpscan, nikto, and dozens more.
-- **Go tools** — httpx, katana, dnsx, gospider, dalfox, gau, waybackurls, and
-  40+ additional binaries compiled from source.
-- **Python tools (pipx)** — arjun, dirsearch, wafw00f, semgrep, shodan, ghauri,
-  NetExec, and many others.
-- **Node.js tools** — retire, eslint, wappalyzer, jwt-cracker.
-- **Git-cloned tools** — LinkFinder, tplmap, Corsy, jwt_tool, CMSeeK, and more.
-- **Pre-compiled binaries** — RustScan, kiterunner, Amass v3, x8, nrich.
-- **Privilege escalation** — linpeas, pspy64.
-- **Caido CLI** — in-container proxy setup via `caido-setup` script.
+- **System/runtime dependencies** — build chain, networking utilities, Python, Go, Node.js, Chromium, NSS libraries.
+- **Kali apt tools** — reconnaissance, scanning, web, AD/SMB, exploitation, and cracking tools (for example: nmap, nuclei, ffuf, sqlmap, hydra, hashcat, john, zaproxy, responder).
+- **Go tools (latest at build time)** — ProjectDiscovery, Tomnomnom, fuzzing, JS analysis, cloud and misconfiguration tooling (for example: httpx, katana, dnsx, dalfox, waybackurls, urlfinder, misconfig-mapper, fingerprintx).
+- **Python tools via pipx** — API, cloud, fuzzing, and validation utilities (for example: arjun, dirsearch, semgrep, shodan, ghauri, NetExec, scoutsuite, schemathesis).
+- **Node.js tooling** — retire, eslint, js-beautify, jshint, wappalyzer, jwt-cracker.
+- **Git-sourced frameworks** — LinkFinder, tplmap, Corsy, jwt_tool, GraphQLmap, CMSeeK, and others.
+- **Precompiled binaries** — RustScan, kiterunner, Amass (v3 compatibility pin), x8, nrich, Trivy, Trufflehog.
+- **Privilege-escalation helpers** — linpeas, pspy64.
+- **Caido CLI + setup helper** — in-container proxy setup via `caido-setup` script.
 - **Self-signed CA** — for transparent proxy interception.
 
 ### Non-Root User
@@ -55,6 +52,26 @@ the shell's PATH configuration.
 
 `docker/containers/docker-entrypoint.sh` keeps the container alive with
 `sleep infinity` and ensures the workspace subdirectories exist on bind mounts.
+
+---
+
+## Tool Update Workflow
+
+Refresh to the latest available tool versions by rebuilding the sandbox image:
+
+```bash
+cd docker
+docker compose build --pull --no-cache kali-sandbox
+```
+
+After the container is running, optional in-container refresh commands:
+
+```bash
+docker exec -u pentester saber-kali nuclei -update-templates
+docker exec -u pentester saber-kali pipx upgrade-all
+```
+
+Use these when you want rapid updates between full image rebuilds.
 
 ---
 

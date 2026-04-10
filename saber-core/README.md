@@ -69,6 +69,16 @@ The `AgentConfig` section of `~/.saber/config.json` exposes:
 | `fp_threshold`        | 0.7     | Confidence threshold for false-positive filtering |
 | `dedup_similarity`    | 0.75    | Cosine similarity threshold for finding deduplication |
 
+## Tooling Refresh (Docker Sandbox)
+
+SABER's execution tools are provisioned by `docker/containers/Dockerfile`.
+To pull the latest upstream tool versions available at build time:
+
+```bash
+cd docker
+docker compose build --pull --no-cache kali-sandbox
+```
+
 ## Installation
 
 ```bash

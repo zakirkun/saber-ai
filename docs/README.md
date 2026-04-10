@@ -10,7 +10,7 @@ installation to extending the platform with custom skills.
 | [Architecture](architecture.md) | System design, component diagram, data flow, and design decisions |
 | [Usage Guide](usage.md) | Installation, configuration, running the TUI and REPL, CLI reference |
 | [Core Internals](core-internals.md) | Agent loop, intelligence modules, AI providers, memory, skills engine |
-| [Docker Infrastructure](docker.md) | Compose stack, Kali sandbox, companion services, troubleshooting |
+| [Docker Infrastructure](docker.md) | Compose stack, Kali sandbox, tool update workflow, companion services, troubleshooting |
 | [Adding Skills](adding-skills.md) | YAML and Markdown skill formats, field reference, best practices |
 | [Roadmap](roadmap.md) | Planned milestones, upcoming features, and non-goals |
 
