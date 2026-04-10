@@ -45,6 +45,59 @@ and installs:
 - **Caido CLI** — in-container proxy setup via `caido-setup` script.
 - **Self-signed CA** — for transparent proxy interception.
 
+## Tool Inventory and Update Workflow
+
+Treat `docker/containers/Dockerfile` as the **single canonical inventory** of
+what is installed in the Kali sandbox image. The list above is intentionally
+high-level; for exact package names, install commands, and versions, always
+read `docker/containers/Dockerfile`.
+
+Tool categories are organized in the Dockerfile exactly as implemented:
+
+- **apt packages** — base/system/Kali repository installs in `apt-get install`
+  blocks near the top of `docker/containers/Dockerfile`.
+- **Go installs** — section anchored by the `# ── Go tools (latest from source) ──`
+  comment in `docker/containers/Dockerfile`.
+- **pipx installs** — section anchored by the `# ── Python tools ──` comment in
+  `docker/containers/Dockerfile`.
+- **npm global installs** — section anchored by the
+  `# ── Node.js Tools & Linters ──` comment in `docker/containers/Dockerfile`.
+- **git-cloned tools** — section anchored by the
+  `# ── Additional tools from git ──` comment in `docker/containers/Dockerfile`.
+- **pinned binaries** — explicit versioned downloads (for example Amass
+  `v3.23.3`, x8 `v4.3.0`, kiterunner `v1.0.2`, nrich `0.4.2`, Caido CLI
+  `v0.48.0`) in `docker/containers/Dockerfile`.
+
+### Safe update process
+
+1. **Edit only `docker/containers/Dockerfile` first**, then treat docs as
+   secondary.
+2. **Preserve intent of pinning vs floating versions**:
+   - Keep known compatibility pins as fixed versions (for example Amass v3 in
+     the Dockerfile comments/URL).
+   - Use `@latest` only where the Dockerfile already intentionally tracks latest
+     (many Go and npm lines).
+   - If changing a pinned version, update both the URL/tag and any nearby
+     explanatory comment.
+3. **Rebuild image** after changes:
+
+   ```bash
+   cd docker
+   docker compose build --no-cache kali-sandbox
+   ```
+
+4. **Validate tool availability** in the rebuilt container:
+
+   ```bash
+   docker compose up -d kali-sandbox
+   docker exec saber-kali bash -lc "which httpx semgrep jwt-cracker amass && amass -version"
+   docker exec saber-kali bash -lc "python3 --version && go version && node --version && npm --version"
+   ```
+
+5. **Spot-check pinned binaries and aliases** still resolve from
+   `/usr/local/bin` (for example `amass`, `kiterunner`, `x8`, `nrich`,
+   `caido-cli`).
+
 ### Non-Root User
 
 The image creates a `pentester` user with passwordless sudo. All Go, pipx, and
