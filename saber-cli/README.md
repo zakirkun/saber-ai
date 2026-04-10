@@ -73,6 +73,13 @@ saber workspace open | list | export
 saber config   show | get <KEY> | set <KEY> <VALUE> | wizard [--quick]
 ```
 
+### Persisting changes to a saved session
+
+`saber mode set` and `saber phase jump` accept an optional `--session <SESSION_ID>`
+flag. When you provide a session ID, the mode/phase update is saved to that
+session. If you omit `--session`, the command applies only to the current
+runtime context and is non-persistent.
+
 ## TUI Layout
 
 ```

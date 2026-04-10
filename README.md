@@ -75,8 +75,8 @@ saber start --target example.com --plain
 ```text
 saber start   [--target TARGET] [--mode MODE] [--plain] [--skip-compose]
 saber session  list | resume <ID> | delete <ID>
-saber mode     list | set <MODE>
-saber phase    list | jump <PHASE>
+saber mode     list | set <MODE> [--session <SESSION_ID>]
+saber phase    list | jump <PHASE> [--session <SESSION_ID>]
 saber agent    spawn | list | kill <ID|all>
 saber checklist generate | show
 saber workspace open | list | export
