@@ -26,7 +26,7 @@ saber-ai/
 
 | Dependency       | Minimum Version | Notes                                              |
 |------------------|-----------------|------------------------------------------------------|
-| Python           | 3.12+           | 3.14 supported (minor Pydantic v1 deprecation warning) |
+| Python           | 3.10+           | 3.14 supported (minor Pydantic v1 deprecation warning) |
 | Poetry           | 1.8+            | Manages both `saber-core` and `saber-cli`           |
 | Docker Engine    | 24+             | Required for the Kali sandbox and companion services |
 | Docker Compose   | v2              | Plugin or standalone                                 |

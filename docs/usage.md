@@ -6,7 +6,7 @@ A step-by-step guide to installing, configuring, and running SABER.
 
 | Requirement      | Minimum Version | Notes                                         |
 |------------------|-----------------|-----------------------------------------------|
-| Python           | 3.12            | 3.14 is supported                             |
+| Python           | 3.10+           | 3.14 is supported                             |
 | Poetry           | 1.8             | Dependency manager for both packages           |
 | Docker Engine    | 24              | Powers the Kali sandbox and companion services |
 | Docker Compose   | v2              | Plugin (`docker compose`) or standalone binary |
