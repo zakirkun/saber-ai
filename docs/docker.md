@@ -32,18 +32,78 @@ The Dockerfile (`docker/containers/Dockerfile`) is based on the
 and installs:
 
 - **System packages** — build tools, networking utilities, Python 3, Go, Node.js.
-- **Kali repository tools** — nmap, masscan, subfinder, nuclei, sqlmap, ffuf,
-  feroxbuster, hydra, wpscan, nikto, and dozens more.
-- **Go tools** — httpx, katana, dnsx, gospider, dalfox, gau, waybackurls, and
-  40+ additional binaries compiled from source.
-- **Python tools (pipx)** — arjun, dirsearch, wafw00f, semgrep, shodan, ghauri,
-  NetExec, and many others.
-- **Node.js tools** — retire, eslint, wappalyzer, jwt-cracker.
-- **Git-cloned tools** — LinkFinder, tplmap, Corsy, jwt_tool, CMSeeK, and more.
+- **Kali repository tools** — nmap/ncat, masscan, subfinder, naabu, nuclei,
+  sqlmap, ffuf, feroxbuster, dnsrecon/dnsenum, nikto, wpscan, whatweb,
+  joomscan, hydra, medusa, hashcat, john, wafw00f, zaproxy, sublist3r,
+  massdns, seclists, assetfinder, findomain, responder, smbclient, impacket,
+  enum4linux, and commix.
+- **Go tools** — projectdiscovery tools (httpx, katana, dnsx, tlsx, shuffledns,
+  urlfinder, interactsh-client), reconnaissance/content tools (waybackurls,
+  httprobe, gau, gospider, hakrawler, csprecon, subjs), web testing utilities
+  (dalfox, kxss, crlfuzz, qsreplace, jsleak, jsluice), infrastructure helpers
+  (ligolo-ng, chisel, fingerprintx, vhostfinder, misconfig-mapper), and
+  security tooling including gitleaks and stratus.
+- **Python tools (pipx)** — arjun, dirsearch, wafw00f, wapiti3, semgrep,
+  bandit, shodan, waymore, inql, git-dumper, s3scanner, festin, ghauri, pacu,
+  scoutsuite, NetExec, cloud_enum, Interlace, GQLSpection, xnLinkFinder,
+  xnldorker, porch-pirate, cewler, wfuzz, whatwaf, XSStrike, SSTImap, smuggler,
+  and schemathesis.
+- **Node.js tools** — retire, eslint, js-beautify, jshint, wappalyzer,
+  jwt-cracker.
+- **Git-cloned tools** — JS-Snooper, jsniper.sh, jwt_tool, tplmap, cloudsploit,
+  Corsy, testssl.sh, Gf-Patterns, LinkFinder, JS-Scan, GraphQLmap, GitHunter,
+  CMSeeK, SwaggerSpy, param-miner, and additional helper repositories.
 - **Pre-compiled binaries** — RustScan, kiterunner, Amass v3, x8, nrich.
 - **Privilege escalation** — linpeas, pspy64.
+- **Secret/cloud security utilities** — trivy, trufflehog, git-secrets, and a
+  `stratus-red-team` alias that points to the installed `stratus` binary.
 - **Caido CLI** — in-container proxy setup via `caido-setup` script.
 - **Self-signed CA** — for transparent proxy interception.
+
+### Kali repository tools
+
+Installed via `apt-get` from Kali repositories: reconnaissance and web tools
+(`nmap`, `masscan`, `subfinder`, `naabu`, `nuclei`, `sqlmap`, `ffuf`,
+`feroxbuster`, `nikto`, `wpscan`, `whatweb`, `joomscan`), DNS/support tools
+(`dnsrecon`, `dnsenum`, `massdns`, `seclists`), password/offensive tooling
+(`hydra`, `medusa`, `hashcat`, `john`), and AD/SMB/pivot tooling
+(`responder`, `smbclient`, `impacket-scripts`, `enum4linux`, `commix`).
+
+### Go tools
+
+Installed with `go install` and copied into `/usr/local/bin`, including
+projectdiscovery binaries (`httpx`, `katana`, `dnsx`, `tlsx`, `shuffledns`,
+`urlfinder`, `interactsh-client`), recon/web tooling (`gospider`, `gau`,
+`waybackurls`, `hakrawler`, `dalfox`, `kxss`, `crlfuzz`, `jsleak`, `jsluice`),
+and infrastructure/security utilities (`ligolo-ng`, `chisel`, `fingerprintx`,
+`misconfig-mapper`, `gitleaks`, `stratus`).
+
+### Python tools (pipx)
+
+Installed via `pipx` and symlinked globally: `arjun`, `dirsearch`, `wafw00f`,
+`wapiti3`, `semgrep`, `bandit`, `shodan`, `waymore`, `inql`, `git-dumper`,
+`s3scanner`, `ghauri`, `pacu`, `scoutsuite`, `NetExec`, `cloud_enum`,
+`Interlace`, `GQLSpection`, `xnLinkFinder`, `xnldorker`, `wfuzz`, `whatwaf`,
+`XSStrike`, `SSTImap`, `smuggler`, and `schemathesis`.
+
+### Node.js tools
+
+Installed globally with npm: `retire`, `eslint`, `js-beautify`, `jshint`,
+`wappalyzer`, and `jwt-cracker`.
+
+### Git-cloned tools
+
+Cloned under `/home/pentester/tools` and exposed where possible via symlinks:
+`JS-Snooper`, `jsniper.sh`, `jwt_tool`, `tplmap`, `cloudsploit`, `Corsy`,
+`testssl.sh`, `Gf-Patterns`, `LinkFinder`, `JS-Scan`, `GraphQLmap`,
+`GitHunter`, `CMSeeK`, `SwaggerSpy`, `param-miner`, and other helper repos.
+
+### Tool Inventory Maintenance Note
+
+`docker/containers/Dockerfile` is the authoritative inventory for installed
+tools. When package, `go install`, `pipx`, npm, git-clone, or security-utility
+install blocks are changed in that Dockerfile, this document should be updated
+in the same pull request.
 
 ### Non-Root User
 

@@ -75,8 +75,10 @@ docker compose build kali-sandbox
 ```
 
 > This step may take 30–60 minutes depending on your connection speed; the image
-> installs 100+ offensive tools from Kali repositories, Go modules, Python
-> packages (pipx), npm packages, and pre-compiled binaries.
+> installs a broad toolset grouped as Kali repository tools, Go tools, Python
+> tools (pipx), Node.js tools, git-cloned tools, pre-compiled binaries, and
+> privilege-escalation scripts; it also includes `trivy`, `trufflehog`,
+> `git-secrets`, and a `stratus-red-team` alias for the `stratus` binary.
 
 Once built, `saber start` will automatically run `docker compose up -d` if any
 services are not running. To bypass this behaviour:
