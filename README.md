@@ -79,9 +79,17 @@ saber mode     list | set <MODE>
 saber phase    list | jump <PHASE>
 saber agent    spawn | list | kill <ID|all>
 saber checklist generate | show
-saber workspace open | list | export
+saber workspace list | open <SESSION_ID> | export (stub/limited)
 saber config   show | get <KEY> | set <KEY> <VALUE> | wizard [--quick]
 ```
+
+### Workspace Command Status
+
+- `saber workspace list` and `saber workspace open <SESSION_ID>` are fully functional.
+- `saber workspace export` is currently a stub/limited command and does not yet provide full export support.
+- Once full export is implemented, remove this limitation note and restore full `workspace export` command documentation.
+
+For reports today, use the interactive flow via `saber start` and run `generate report` inside the session. You can also use existing report-generation entry points documented in [`docs/usage.md`](docs/usage.md#output-and-reports).
 
 ## AI Providers
 

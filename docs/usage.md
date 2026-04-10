@@ -148,6 +148,7 @@ saber phase jump EXPLOIT
 # Workspace
 saber workspace list
 saber workspace open <SESSION_ID>
+saber workspace export   # currently stub/limited
 
 # Checklist
 saber checklist generate --target example.com
@@ -158,6 +159,14 @@ saber config get ai.primary
 saber config set agent.max_iterations 300
 saber config wizard
 ```
+
+### Workspace Command Status
+
+- `saber workspace list` and `saber workspace open <SESSION_ID>` are currently functional.
+- `saber workspace export` is currently a stub/limited command.
+- When full export support is implemented, remove this limitation note and restore full `workspace export` documentation.
+
+For now, use the supported report path through an interactive session started with `saber start`, then run `generate report` from inside the TUI/REPL (see [Output and Reports](#output-and-reports) below). Programmatic report generation entry points are also documented there.
 
 ## Keyboard Shortcuts (TUI)
 
