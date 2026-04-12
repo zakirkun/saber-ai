@@ -12,6 +12,7 @@ import structlog
 
 from saber.config import SaberConfig
 from saber.tools.base import BaseExecutor, ExecResult
+from saber.tools.guard import CommandGuard
 
 logger = structlog.get_logger()
 
@@ -41,6 +42,14 @@ class LocalExecutor(BaseExecutor):
 
         effective_timeout = timeout or self.timeout
         logger.info("local_exec", command=stripped[:200], timeout=effective_timeout, structured=is_list)
+
+        # Enforce CommandGuard for host execution to prevent unsafe commands
+        try:
+            guard = CommandGuard(self.config.executor)
+            guard.validate(command)
+        except Exception as exc:
+            logger.warning("local_exec_blocked_by_guard", error=str(exc))
+            return ExecResult(exit_code=-1, stdout="", stderr=f"Command blocked by guard: {exc}")
 
         try:
             if is_list:
@@ -98,6 +107,13 @@ class LocalExecutor(BaseExecutor):
                 return
 
         try:
+            # Enforce CommandGuard for streamed host execution
+            guard = CommandGuard(self.config.executor)
+            guard.validate(command)
+        except Exception as exc:
+            logger.warning("local_stream_blocked_by_guard", error=str(exc))
+            yield f"[BLOCKED] Command blocked by guard: {exc}\n"
+            return
             if is_list:
                 process = await asyncio.create_subprocess_exec(
                     command[0],
