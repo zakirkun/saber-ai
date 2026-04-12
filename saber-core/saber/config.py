@@ -87,6 +87,10 @@ class DockerConfig(BaseModel):
     #: Path to docker-compose.yml. Empty = auto-detect `docker/docker-compose.yml` from cwd
     #: or env SABER_DOCKER_COMPOSE.
     compose_file: str = ""
+    #: Network mode for the sandbox container. Use 'bridge' for isolation or 'host' if required.
+    network_mode: str = "bridge"
+    #: Run container privileged. Default False for safer sandboxing.
+    privileged: bool = False
 
 
 class ExecutorConfig(BaseModel):

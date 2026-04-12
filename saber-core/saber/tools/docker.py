@@ -182,8 +182,8 @@ class DockerExecutor(BaseExecutor):
                 tty=True,
                 stdin_open=True,
                 volumes=volumes,
-                network_mode="host",
-                privileged=True,
+                network_mode=getattr(self.config.docker, "network_mode", "bridge"),
+                privileged=getattr(self.config.docker, "privileged", False),
             )
             logger.info("container_created", name=self.container_name, image=self.image)
 

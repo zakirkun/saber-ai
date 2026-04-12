@@ -82,6 +82,8 @@ class CommandGuard:
 
         for cmd_part in commands_to_check:
             self._validate_single_command(cmd_part)
+        # If no GuardError was raised during validation, the command is considered valid
+        return True
 
     def _validate_single_command(self, cmd_part: str) -> None:
         """Validate an individual command unit."""
