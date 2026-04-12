@@ -110,17 +110,41 @@ class DynamicWorkflowEngine:
                 parent_id=task.name
             )
 
-        # 3. AI Exploitation Loop
+        # 3. AI Exploitation Loop (gated by config.agent.allow_auto_exploit)
         if "error" in output.lower() and self.payload_gen:
             payload = await self.payload_gen.generate_payload(output, "injection_check")
             if payload:
-                 await self.add_task(
-                    name="ai_exploit_attempt",
-                    target=task.target,
-                    tool="curl",
-                    priority=TaskPriority.HIGH,
-                    context={"payload": payload}
-                )
+                allow = False
+                try:
+                    allow = bool(getattr(self.config, "agent", {}).allow_auto_exploit) if hasattr(self.config, "agent") else False
+                except Exception:
+                    # backward compatible access
+                    allow = bool(getattr(self.config.agent, "allow_auto_exploit", False)) if hasattr(self.config, "agent") else False
+
+                if allow:
+                    await self.add_task(
+                        name="ai_exploit_attempt",
+                        target=task.target,
+                        tool="curl",
+                        priority=TaskPriority.HIGH,
+                        context={"payload": payload},
+                    )
+                else:
+                    # Record pending exploit payload for manual review/approval
+                    try:
+                        entry = {
+                            "type": "ai_generated_payload",
+                            "target": task.target,
+                            "vuln_type": "injection_check",
+                            "payload": payload,
+                            "source_task": task.name,
+                        }
+                        # SharedContext.history exists per models_v2.SharedContext
+                        if hasattr(self.context, "history") and isinstance(self.context.history, list):
+                            self.context.history.append(entry)
+                        logger.info("ai_payload_pending_review", target=task.target)
+                    except Exception:
+                        logger.exception("failed_record_pending_payload")
 
     def _parse_subdomains(self, output: str) -> List[str]:
         # Implementation of subdomain parsing from tool output

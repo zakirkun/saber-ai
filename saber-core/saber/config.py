@@ -131,6 +131,9 @@ class AgentConfig(BaseModel):
     compress_interval: int = 15
     max_specialist_agents: int = 5
     allow_destructive: bool = False
+    #: When false, AI-generated exploit payloads are not executed automatically.
+    #: Payloads will be recorded for manual review/approval instead.
+    allow_auto_exploit: bool = False
     fp_threshold: float = 0.7
     dedup_similarity: float = 0.75
     reflection_interval: int = 15
