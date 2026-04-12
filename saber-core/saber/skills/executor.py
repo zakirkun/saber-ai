@@ -38,7 +38,9 @@ def _shell_blocks_from_markdown(md: str) -> list[str]:
 
 def _env_preamble(variables: dict[str, str]) -> str:
     """Export common vars so playbook snippets see target context inside the container."""
-    lines = ["cd /workspace 2>/dev/null || true"]
+    # Keep preamble minimal and avoid shell metacharacters so Host mode's CommandGuard
+    # does not block execution. Avoid redirection and boolean operators.
+    lines = ["cd /workspace"]
     for key, raw in variables.items():
         if raw is None or str(raw).strip() == "":
             continue

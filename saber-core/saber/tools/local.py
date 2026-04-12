@@ -172,3 +172,10 @@ class LocalExecutor(BaseExecutor):
     async def is_healthy(self) -> bool:
         """Host mode is 'healthy' if the workspace is accessible."""
         return self._workspace.is_dir()
+
+    async def ensure_container(self) -> None:
+        """Compatibility shim: DockerExecutor exposes `ensure_container()`.
+        For LocalExecutor (host mode) this is a no-op but kept for API parity.
+        """
+        logger.debug("local_ensure_container_noop", workspace=str(self._workspace))
+        return None

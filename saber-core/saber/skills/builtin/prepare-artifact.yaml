@@ -1,0 +1,12 @@
+name: prepare-artifact
+version: "1.0"
+description: Prepare and copy a local artifact into the executor workspace for subsequent skill steps.
+author: saber-copilot
+keywords: [artifact, prepare, workspace]
+tags: [utility]
+steps:
+  - id: s1
+    description: "Instructional step — copy or upload an artifact to the executor workspace. Use the helper `prepare_artifact` or the script `scripts/prepare_and_run_steg_test.py` to automate this."
+    tool: ""
+    action: "note"
+    args: "See README: run scripts/prepare_and_run_steg_test.py or call prepare_artifact(executor, local_path)"
