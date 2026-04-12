@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import shlex
+import json
 from pathlib import Path
+from datetime import datetime
 
 import structlog
 
-from saber.config import ExecutorConfig
+from saber.config import ExecutorConfig, SABER_HOME
 
 logger = structlog.get_logger()
+
+# audit log path
+_AUDIT_LOG = SABER_HOME / "logs" / "guard_audit.log"
+_AUDIT_LOG.parent.mkdir(parents=True, exist_ok=True)
 
 
 class GuardError(Exception):
@@ -41,6 +47,7 @@ class CommandGuard:
             if command:
                 exe = str(command[0]).split("/")[-1]
                 if exe in self.config.blocked_commands:
+                    self._audit_block(str(command), "BLOCKED_COMMAND")
                     raise GuardError(f"Blocked executable: {exe}", "BLOCKED_COMMAND", str(command))
             return True
         else:
@@ -70,6 +77,7 @@ class CommandGuard:
 
         # 1. Block command concatenation/nesting in strings
         if any(c in command for c in [";", "&", "|", ">", "<", "$", "`"]):
+            self._audit_block(command, "METACHARACTER_DETECTED")
             raise GuardError("Shell metacharacters detected in command string", "METACHARECTER_DETECTED", command)
 
         if not self.config.safe_mode:
@@ -108,6 +116,7 @@ class CommandGuard:
         try:
             parts = shlex.split(cmd_part)
         except ValueError as exc:
+            self._audit_block(cmd_part, "INVALID_SYNTAX")
             raise GuardError(f"Shell parsing failed: {exc}", "invalid_syntax", cmd_part)
 
         if not parts:
@@ -119,6 +128,7 @@ class CommandGuard:
         # 1. Allowlist Check (if configured)
         if self.config.allowed_tools:
             if binary not in self.config.allowed_tools:
+                self._audit_block(cmd_part, "NOT_ALLOWED")
                 raise GuardError(
                     f"Tool '{binary}' is not in the allowlist",
                     "not_allowed",
@@ -127,6 +137,7 @@ class CommandGuard:
 
         # 2. Blocklist Check (Binary or nested shell commands)
         if binary in self.config.blocked_commands:
+            self._audit_block(cmd_part, "BLOCKED_COMMAND")
             raise GuardError(
                 f"Command '{binary}' is explicitly blocked for safety",
                 "blocked_command",
@@ -188,4 +199,17 @@ class CommandGuard:
         import re
         matches = re.findall(r'>>?\s*([^\s&;|]+)', command)
         for target in matches:
-            self._validate_path(target, command)
+            try:
+                self._validate_path(target, command)
+            except GuardError:
+                self._audit_block(command, "REDIRECTION_PROTECTED")
+                raise
+
+    def _audit_block(self, command: str, reason: str) -> None:
+        try:
+            entry = {"ts": datetime.utcnow().isoformat() + "Z", "reason": reason, "command": command}
+            with open(str(_AUDIT_LOG), "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry) + "\n")
+        except Exception:
+            # never let audit logging break validation
+            pass

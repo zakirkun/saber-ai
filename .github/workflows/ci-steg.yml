@@ -27,3 +27,22 @@ jobs:
       - name: Run tests
         run: |
           pytest -q saber-core/tests -k "not slow"
+
+  integration-isolated:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker
+        uses: docker/setup-buildx-action@v3
+      - name: Install system deps in runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y steghide imagemagick docker.io
+      - name: Build minimal image (optional)
+        run: |
+          docker pull alpine:3.18
+      - name: Run prepare + extract in ephemeral container
+        run: |
+          # Run tests inside a container with network disabled to ensure isolation
+          docker run --rm --network none -v "$PWD":/work -w /work python:3.11-slim bash -lc "pip install -e ./saber-core pytest && python scripts/prepare_and_run_steg_test.py"

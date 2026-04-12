@@ -6,7 +6,7 @@ keywords: [artifact, prepare, workspace]
 tags: [utility]
 steps:
   - id: s1
-    description: "Instructional step — copy or upload an artifact to the executor workspace. Use the helper `prepare_artifact` or the script `scripts/prepare_and_run_steg_test.py` to automate this."
-    tool: ""
-    action: "note"
-    args: "See README: run scripts/prepare_and_run_steg_test.py or call prepare_artifact(executor, local_path)"
+    description: "Prepare an artifact by copying a local file into the executor workspace using the CLI helper."
+    tool: "python"
+    action: "exec"
+    args: "scripts/prepare_artifact_cli.py --src {src} --session {session}"
