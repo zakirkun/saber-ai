@@ -11,6 +11,7 @@ from saber.agent.scoring import ScoringEngine
 from saber.agent.throttler import AdaptiveThrottler
 from saber.agent.payload_gen import AIPayloadGenerator
 from saber.tools.base import BaseExecutor
+from saber.agent.sandbox_verifier import SandboxVerifier
 
 logger = structlog.get_logger()
 
@@ -28,6 +29,7 @@ class DynamicWorkflowEngine:
         self._running = False
         self.concurrency_limit = 10 # Global limit
         self.payload_gen = AIPayloadGenerator(config.router) if hasattr(config, 'router') else None
+        self.sandbox_verifier = SandboxVerifier(config, executor)
 
     async def add_task(self, name: str, target: str, tool: str, priority: TaskPriority, context: dict = None, parent_id: str = None):
         """Add a new task to the priority queue with parent tracking."""
@@ -122,13 +124,38 @@ class DynamicWorkflowEngine:
                     allow = bool(getattr(self.config.agent, "allow_auto_exploit", False)) if hasattr(self.config, "agent") else False
 
                 if allow:
-                    await self.add_task(
-                        name="ai_exploit_attempt",
-                        target=task.target,
-                        tool="curl",
-                        priority=TaskPriority.HIGH,
-                        context={"payload": payload},
-                    )
+                    # If a sandbox verifier is configured, prefer verification before live execution
+                    verified = False
+                    try:
+                        if hasattr(self, "sandbox_verifier") and self.sandbox_verifier:
+                            verified = await self.sandbox_verifier.verify(payload, "injection_check", task.target)
+                    except Exception:
+                        logger.exception("sandbox_verifier_error")
+
+                    if verified:
+                        await self.add_task(
+                            name="ai_exploit_attempt",
+                            target=task.target,
+                            tool="curl",
+                            priority=TaskPriority.HIGH,
+                            context={"payload": payload},
+                        )
+                    else:
+                        # Record pending exploit payload for manual review/approval
+                        try:
+                            entry = {
+                                "type": "ai_generated_payload",
+                                "target": task.target,
+                                "vuln_type": "injection_check",
+                                "payload": payload,
+                                "verified": False,
+                                "source_task": task.name,
+                            }
+                            if hasattr(self.context, "history") and isinstance(self.context.history, list):
+                                self.context.history.append(entry)
+                            logger.info("ai_payload_pending_review", target=task.target)
+                        except Exception:
+                            logger.exception("failed_record_pending_payload")
                 else:
                     # Record pending exploit payload for manual review/approval
                     try:
