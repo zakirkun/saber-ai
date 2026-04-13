@@ -44,5 +44,9 @@ jobs:
           docker pull alpine:3.18
       - name: Run prepare + extract in ephemeral container
         run: |
-          # Run tests inside a container with network disabled to ensure isolation
-          docker run --rm --network none -v "$PWD":/work -w /work python:3.11-slim bash -lc "pip install --upgrade pip poetry-core && pip install -e ./saber-core pytest pytest-asyncio && python scripts/prepare_and_run_steg_test.py"
+          # 1. Build a temporary image with dependencies installed (Network allowed)
+          docker run --name builder -v "$PWD":/work -w /work python:3.11-slim bash -lc "pip install --upgrade pip poetry-core pytest pytest-asyncio && pip install -e ./saber-core"
+          docker commit builder saber-test-image
+          docker rm builder
+          # 2. Run the actual test in the image with network disabled for true isolation
+          docker run --rm --network none -v "$PWD":/work -w /work saber-test-image python scripts/prepare_and_run_steg_test.py
