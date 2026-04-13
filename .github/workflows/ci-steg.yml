@@ -23,7 +23,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ./saber-core
-          pip install pytest
+          pip install pytest pytest-asyncio
       - name: Run tests
         run: |
           pytest -q saber-core/tests -k "not slow"
@@ -45,4 +45,4 @@ jobs:
       - name: Run prepare + extract in ephemeral container
         run: |
           # Run tests inside a container with network disabled to ensure isolation
-          docker run --rm --network none -v "$PWD":/work -w /work python:3.11-slim bash -lc "pip install -e ./saber-core pytest && python scripts/prepare_and_run_steg_test.py"
+          docker run --rm --network none -v "$PWD":/work -w /work python:3.11-slim bash -lc "pip install -e ./saber-core pytest pytest-asyncio && python scripts/prepare_and_run_steg_test.py"
