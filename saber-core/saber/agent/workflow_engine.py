@@ -26,6 +26,7 @@ from saber.agent.scoring import ScoringEngine
 from saber.agent.throttler import AdaptiveThrottler
 from saber.tools.base import BaseExecutor, ExecResult
 from saber.tools.parsers import parse_tool_output, ToolOutput, OutputType
+from saber.agent.ppmap_engine import PpmapEnforcementGate, PpmapExecutionVerifier
 
 logger = structlog.get_logger()
 
@@ -130,6 +131,10 @@ class DynamicWorkflowEngine:
 
         # Stats
         self.active_tasks: Set[str] = set()
+        
+        # ppmap Multi-Signal Enforcement Engine
+        self.ppmap_verifier = PpmapExecutionVerifier()
+        self.ppmap_gate = PpmapEnforcementGate(self.dedup, [])
 
     # -----------------------------------------------------------------------
     # Task management
@@ -247,6 +252,10 @@ class DynamicWorkflowEngine:
                 self.throttler.release(host, status_code=status_code, response_time=duration)
 
                 self._tasks_executed += 1
+                
+                # ppmap Execution Verifier Hook
+                if task.tool == "ppmap":
+                    self.ppmap_verifier.on_task_executed(task.name, result.exit_code, len(result.stdout or ""))
 
                 if result.exit_code != 0:
                     self.cooldown.record_failure(task.tool, host)
@@ -316,6 +325,8 @@ class DynamicWorkflowEngine:
 
             elif out.type == OutputType.URL:
                 self.context.add_endpoint(out.value)
+                if out.metadata.get("content_type"):
+                    self.context.tech_stack[f"meta:{out.value}"] = out.metadata
                 # Crawl discovered URLs
                 await self.add_task(
                     "crawl", out.value, "katana",
@@ -339,18 +350,6 @@ class DynamicWorkflowEngine:
                     "source": out.source,
                     "url": out.metadata.get("url", task.target),
                 }
-                # Auto-trigger ppmap when JS tech stack is detected
-                js_triggers = (
-                    "jquery", "lodash", "express", "node.js", "nodejs",
-                    "vue", "react", "next.js", "angular",
-                )
-                if any(kw in out.value.lower() for kw in js_triggers):
-                    target_url = out.metadata.get("url", task.target)
-                    await self.add_task(
-                        "proto_pollution_scan", target_url, "ppmap",
-                        TaskPriority.HIGH, depth=depth, parent_id=task.name,
-                        context={"trigger": f"js_tech_detected:{out.value}"},
-                    )
 
             elif out.type == OutputType.PARAMETER:
                 # Parameter → vulnerability scan
@@ -371,9 +370,35 @@ class DynamicWorkflowEngine:
                     parent_id=task.context.get("parent_id"),
                 )
                 self.context.add_finding(finding)
+                
+                # ppmap Finding Verifier Hook
+                if task.tool == "ppmap":
+                    self.ppmap_verifier.on_finding_stored(task.name, finding.id, finding.severity)
+                    
                 logger.info("finding_discovered",
                             id=finding.id, severity=severity,
                             title=finding.title[:80], target=task.target)
+
+        # === ENFORCEMENT CHECKPOINT (runs after EVERY tool) ===
+        await self._enforce_ppmap_check()
+
+    async def _enforce_ppmap_check(self) -> None:
+        """Scan all known endpoints through enforcement gate."""
+        for endpoint in list(self.context.endpoints):
+            task_config = self.ppmap_gate.evaluate(endpoint, self.context)
+            if task_config:
+                await self.add_task(
+                    name=task_config["name"],
+                    target=task_config["target"],
+                    tool=task_config["tool"],
+                    priority=task_config["priority"],
+                    context=task_config["context"],
+                )
+                self.ppmap_verifier.on_task_created(
+                    task_id=task_config["name"],
+                    endpoint=task_config["target"],
+                    score=task_config["context"]["score"],
+                )
 
     # -----------------------------------------------------------------------
     # Subdomain parser (legacy compatibility)
