@@ -46,6 +46,7 @@ _BUILTIN_TOOLS: list[ToolDef] = [
     ToolDef(name="wpscan", command="wpscan", description="WordPress scanner", timeout=600, category="analyze"),
     ToolDef(name="dalfox", command="dalfox", description="XSS scanner", timeout=600, category="exploit"),
     ToolDef(name="commix", command="commix", description="Command injection", timeout=600, category="exploit"),
+    ToolDef(name="ppmap", command="ppmap", description="Prototype Pollution scanner", timeout=300, category="exploit"),
     ToolDef(name="arjun", command="arjun", description="Parameter discovery", timeout=300, category="analyze"),
     ToolDef(name="gitleaks", command="gitleaks", description="Secret scanning", timeout=300, category="analyze"),
     ToolDef(name="trufflehog", command="trufflehog", description="Secret scanning", timeout=300, category="analyze"),

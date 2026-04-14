@@ -93,7 +93,8 @@
         "corsy",
         "graphqlmap",
         "gqlspection",
-        "toxicache"
+        "toxicache",
+        "ppmap"
       ],
       "evasion_and_waf": [
         "wafw00f",
@@ -107,7 +108,8 @@
         "commix",
         "ghauri",
         "sqlmap",
-        "ffuf"
+        "ffuf",
+        "ppmap"
       ],
       "network_pivoting": [
         "ligolo-ng",
@@ -300,7 +302,8 @@
     "hydra": "hydra",
     "medusa": "hydra",
     "msfconsole": "metasploit",
-    "msfdb": "metasploit"
+    "msfdb": "metasploit",
+    "ppmap": "ppmap"
   },
   "output_parser_adaptive_hints": {
     "content_rules": [
@@ -599,7 +602,8 @@
     "cat",
     "find",
     "grep",
-    "echo"
+    "echo",
+    "ppmap"
   ],
   "tool_alternatives": {
     "nmap": "[BLOCKED BY FW / SLOW] Nmap failed. SUGGESTION: 1) Try `naabu -top-ports 1000 -c 50`. 2) If still blocked, use `masscan` or perform highly targeted TCP SYN via custom Scapy script.",
@@ -617,6 +621,7 @@
     "dirbuster": "Deprecated. Use ffuf or feroxbuster",
     "trufflehog": "[FALSE POSITIVES] Trufflehog overwhelming. SUGGESTION: Use `gitleaks detect` or manually run `ripgrep` for specific patterns (e.g., `rg -i 'api_key|secret|password'` in `.js` files).",
     "dalfox": "[BLIND XSS] Dalfox failed. SUGGESTION: Use `interactsh-client` and manually inject payload `<script>fetch('http://[id].interact.sh')</script>` into every parameter and header via `var_mapper.py`.",
+    "ppmap": "[NO PP FOUND] ppmap completed with no findings. SUGGESTION: 1) Try manual __proto__ pollution via curl: `curl -X POST -H 'Content-Type: application/json' -d '{\"__proto__\":{\"isAdmin\":true}}' TARGET`. 2) Check for client-side PP with browser DevTools. 3) Test constructor.prototype path.",
     "browser_action": "[DOM INTERACTION] Browser automation failed. SUGGESTION: Don't give up. The application might require a specific sequence of clicks or login state. Write a targeted Python Playwright/Puppeteer script to interact with the DOM slowly."
   },
   "recon_phase_hints": {
@@ -798,6 +803,7 @@
     "cut-cdn": "Remove CDN IPs from IP lists",
     "vulnx": "CMS vulnerability scanner with automatic exploitation",
     "fuzzdb": "Fuzzing database of payloads and wordlists",
+    "ppmap": "Prototype Pollution scanner (v4.4.2 Enterprise) — 32 detection methods, 266+ payloads, 9 tiers, 15 CVEs. MODES: --poc URL (quick check), --scan URL --no-crawl (targeted), --scan-full URL (discovery+attack), --discover URL (recon only). PRESETS: --preset quick|thorough|stealth. PIPELINE: --stdin (from httpx), --list FILE. OPTIONS: --oob (blind detect), --stealth --delay N --proxy URL, --workers N, --format json,html. Source: aarsaputra/ppmap-proto-pollution",
     "linpeas": "Linux privilege escalation enumeration script",
     "pspy64": "Process snooping — detect scheduled tasks and cron jobs",
     "kxss": "XSS scanner — find reflected XSS in URL parameters",

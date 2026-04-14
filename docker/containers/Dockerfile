@@ -267,6 +267,8 @@ RUN git clone https://github.com/aravind0x7/JS-Snooper.git 2>/dev/null || true &
     git clone https://github.com/Arcanum-Sec/msftrecon.git 2>/dev/null || true && \
     git clone --depth=1 https://github.com/vincentcox/bypass-firewalls-by-DNS-history.git 2>/dev/null || true && \
     git clone --depth=1 https://github.com/NullArray/DorkNet.git 2>/dev/null || true && \
+    git clone --depth=1 https://github.com/aarsaputra/ppmap-proto-pollution.git ppmap 2>/dev/null || true && \
+    (cd ppmap && python3 -m pip install --user -r requirements.txt 2>/dev/null || true) && \
     true && \
     (cd cloudsploit && npm install 2>/dev/null && \
     ln -sf /home/pentester/tools/cloudsploit/index.js /home/pentester/.local/bin/cloudsploit 2>/dev/null) || true

@@ -279,7 +279,7 @@ class DynamicWorkflowEngine:
             "httpx": ["httpx", "-u", target, "-json", "-silent"],
             "nuclei": ["nuclei", "-u", target, "-jsonl", "-silent"],
             "katana": ["katana", "-u", target, "-silent", "-d", "3"],
-            "ppmap": ["ppmap", "-u", target],
+            "ppmap": ["ppmap", "--scan", target, "--no-crawl"],
             "nmap": ["nmap", "-sV", "-T4", target],
             "curl": ["curl", "-sI", target],
         }
@@ -339,6 +339,18 @@ class DynamicWorkflowEngine:
                     "source": out.source,
                     "url": out.metadata.get("url", task.target),
                 }
+                # Auto-trigger ppmap when JS tech stack is detected
+                js_triggers = (
+                    "jquery", "lodash", "express", "node.js", "nodejs",
+                    "vue", "react", "next.js", "angular",
+                )
+                if any(kw in out.value.lower() for kw in js_triggers):
+                    target_url = out.metadata.get("url", task.target)
+                    await self.add_task(
+                        "proto_pollution_scan", target_url, "ppmap",
+                        TaskPriority.HIGH, depth=depth, parent_id=task.name,
+                        context={"trigger": f"js_tech_detected:{out.value}"},
+                    )
 
             elif out.type == OutputType.PARAMETER:
                 # Parameter → vulnerability scan

@@ -14,7 +14,8 @@ ffuf -V
 nuclei -version
 pip install requests
 # PPScan, ppmap, or manual testing
-git clone https://github.com/nicedayzhu/ppmap.git /opt/ppmap 2>/dev/null
+git clone https://github.com/aarsaputra/ppmap-proto-pollution.git /opt/ppmap 2>/dev/null
+(cd /opt/ppmap && pip install -r requirements.txt 2>/dev/null || true)
 ```
 
 ---
@@ -248,10 +249,127 @@ echo "[*] Check DNS/HTTP callback for pp-rce confirmation"
 
 ---
 
-## Phase 6: Automated Scanning & Nuclei Templates
+## Phase 6: Automated Scanning with ppmap v4.4.2 Enterprise
+
+ppmap is a Prototype Pollution Multi-Purpose Assessment Platform with 32 detection methods,
+266+ payloads, 9 scanner tiers, and 15 CVE coverage. Source: aarsaputra/ppmap-proto-pollution.
+
+### Scan Modes
 
 ```bash
-# Nuclei prototype pollution templates
+# ┌─────────────────────────────────────────────────────────────────────────┐
+# │ MODE 1: Quick PoC — fast, non-destructive jQuery PP confirmation       │
+# │ Use: first check after whatweb detects jQuery on target                │
+# └─────────────────────────────────────────────────────────────────────────┘
+ppmap --poc "https://TARGET"
+
+# ┌─────────────────────────────────────────────────────────────────────────┐
+# │ MODE 2: Targeted Scan — scan specific URL(s), no crawling             │
+# │ Use: when you already know the vulnerable endpoint from recon         │
+# └─────────────────────────────────────────────────────────────────────────┘
+ppmap --scan "https://TARGET/api/settings" "https://TARGET/api/profile" --no-crawl
+
+# ┌─────────────────────────────────────────────────────────────────────────┐
+# │ MODE 3: Full Scan — discovery + dedup + deep scan (most thorough)     │
+# │ Use: complete assessment, runs endpoint discovery then attacks         │
+# └─────────────────────────────────────────────────────────────────────────┘
+ppmap --scan-full "https://TARGET" --max-depth 2 --max-endpoints 30
+
+# ┌─────────────────────────────────────────────────────────────────────────┐
+# │ MODE 4: Discovery Only — recon endpoints without attacking            │
+# │ Use: safe endpoint enumeration during recon phase                     │
+# └─────────────────────────────────────────────────────────────────────────┘
+ppmap --discover "https://TARGET" --max-depth 2
+
+# ┌─────────────────────────────────────────────────────────────────────────┐
+# │ MODE 5: Burp Request Scan — authenticated scan from saved request     │
+# │ Use: when testing authenticated endpoints with session cookies        │
+# └─────────────────────────────────────────────────────────────────────────┘
+ppmap --request /path/to/burp_request.txt
+```
+
+### Presets (Quick / Thorough / Stealth)
+
+```bash
+# Quick preset: 1 worker, headless, no WAF bypass (fastest)
+ppmap --scan "https://TARGET" --preset quick
+
+# Thorough preset: 10 workers, OOB enabled (most coverage)
+ppmap --scan "https://TARGET" --preset thorough
+
+# Stealth preset: 2 workers, 2s delay, rate=5/min, anti-detection (evasive)
+ppmap --scan "https://TARGET" --preset stealth
+```
+
+### Pipeline Integration (from SABER recon output)
+
+```bash
+# From subfinder/httpx output (bulk bug bounty)
+subfinder -d target.com -silent | httpx -silent | ppmap --scan --stdin --workers 10
+
+# From target list file
+ppmap --scan --list /workspace/output/TARGET_live_urls.txt --workers 5
+
+# Multiple specific targets
+ppmap --scan "https://target1.com" "https://target2.com" --no-crawl
+```
+
+### Stealth & WAF Bypass
+
+```bash
+# Stealth mode with proxy (through Burp/Caido)
+ppmap --scan "https://TARGET" --stealth --delay 2 --proxy "http://127.0.0.1:8080"
+
+# Rate-limited scan
+ppmap --scan "https://TARGET" --rate-limit 30 --delay 1
+
+# Disable specific test modules to reduce noise
+ppmap --scan "https://TARGET" --disable-waf-bypass --disable-xss
+```
+
+### OOB/Blind Detection
+
+```bash
+# Enable Interact.sh Out-of-Band detection for blind PP
+ppmap --scan "https://TARGET" --oob
+```
+
+### Advanced: Async Engine (Experimental)
+
+```bash
+# High-performance async scanning with 10 concurrent workers
+ppmap --scan "https://TARGET" --async-scan --async-workers 10
+```
+
+### Output & Reporting
+
+```bash
+# Custom output directory and formats
+ppmap --scan "https://TARGET" --output /workspace/output/TARGET_ppmap \
+  --format json,html,csv,xml,md
+
+# View interactive HTML report
+open /workspace/output/TARGET_ppmap/report.html
+```
+
+### Detection Tiers (9 Total — All Automatic)
+
+ppmap runs all tiers automatically during scan:
+
+- Tier 0: jQuery PP (CVE-2019-11358), XSS, POST parameter PP
+- Tier 1: Blind detection (JSON spaces overflow, status code override, OOB)
+- Tier 2: Modern frameworks (React 19 Flight, SvelteKit, charset bypass)
+- Tier 3: PortSwigger (fetch() API, defineProperty, child_process RCE)
+- Tier 4: Evasion (constructor-based, sanitization bypass, deep chain fuzzing)
+- Tier 5: Research (CORS header, third-party gadgets, storage API)
+- Tier 6: CVE-specific (deep-merge, protobufjs, safe-eval, Blitz.js RCE)
+- Tier 7: GraphQL PP (endpoint auto-detect, schema introspection, mutation PP)
+- Tier 8: WebSocket PP (native WS, Socket.IO, Redux action injection)
+
+### Nuclei Templates (Complementary)
+
+```bash
+# Run nuclei prototype pollution templates alongside ppmap
 nuclei -u "https://TARGET" \
   -t /root/nuclei-templates/http/vulnerabilities/javascript/ \
   -tags prototype-pollution \
@@ -265,10 +383,11 @@ ffuf -u "https://TARGET/api/FUZZ" \
   -d '{"__proto__":{"pp_test":"1"}}' \
   -mc 200,201,204 \
   -o /workspace/output/TARGET_pp_fuzz.json
+```
 
-# ppmap automated scanner (browser-based)
-cd /opt/ppmap && echo "https://TARGET" | node ppmap.js | tee /workspace/output/TARGET_ppmap_results.txt
+### Manual Verification (Fallback)
 
+```bash
 # Manual verification script
 python3 -c "
 import requests, json

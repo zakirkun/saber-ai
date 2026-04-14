@@ -18,7 +18,7 @@ SAFE_COMMAND_PREFIXES = frozenset({
     "httpx", "nuclei", "nikto", "whatweb", "ffuf", "feroxbuster",
     "gobuster", "dirsearch", "katana", "naabu", "testssl", "sslscan",
     "wpscan", "dalfox", "arjun", "gitleaks", "trufflehog", "semgrep",
-    "sqlmap", "ghauri", "commix", "hydra", "jwt_tool", "curl", "wget",
+    "sqlmap", "ghauri", "commix", "hydra", "jwt_tool", "curl", "wget", "ppmap",
     "waybackurls", "gau", "shodan", "whois", "dig", "host", "nslookup",
     "traceroute", "ping", "cat", "ls", "grep", "head", "tail", "wc",
     "sort", "uniq", "jq", "python", "python3",
