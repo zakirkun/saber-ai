@@ -53,7 +53,11 @@ saber start --target example.com --plain
 
 > **Note:** When invoked from within this repository (or any ancestor directory that
 > contains `docker/docker-compose.yml`), `saber start` will automatically detect and
-> start the Docker Compose stack. Pass `--skip-compose` to bypass this behaviour.
+> start the Docker Compose stack. Pass `--skip-compose` if you are running natively on Kali Linux and want to use local tools instead of the Docker sandbox.
+
+### Native Execution (Kali Linux)
+
+SABER is fully capable of running directly on Kali Linux without the Docker sandbox. If you already have the required tools installed locally (e.g. sqlmap, dalfox, katana, ppmap), simply use the `--skip-compose` flag to bypass Docker instantiation. SABER will then utilize your local environment's PATH to execute commands.
 
 ## Operation Modes
 
