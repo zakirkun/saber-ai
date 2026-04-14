@@ -112,7 +112,8 @@ The `docker/` directory ships a Compose file that orchestrates four services:
 The Kali image (`docker/containers/Dockerfile`) is based on the
 [airecon-promax container layout](https://github.com/yuusha-project/airecon-promax/tree/main/airecon/containers)
 and ships with 100+ preinstalled reconnaissance, exploitation, and post-exploitation
-tools, a non-root `pentester` user, and a self-signed CA for proxy interception.
+tools (including native integration for `ppmap v4.4.2 Enterprise` driven by a deterministic Multi-Signal Enforcement Engine),
+a non-root `pentester` user, and a self-signed CA for proxy interception.
 
 ## Configuration
 
