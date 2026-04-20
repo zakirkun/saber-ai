@@ -175,7 +175,7 @@ class PromptsConfig(BaseModel):
 
 class CustomToolsConfig(BaseModel):
     """Configuration for external security tools."""
-    ppmap_path: str = "/home/lota1337/python/pentest_proto"
+    ppmap_path: str = ""  # Resolved via system PATH; set only for custom installs
 
 
 class SaberConfig(BaseModel):
