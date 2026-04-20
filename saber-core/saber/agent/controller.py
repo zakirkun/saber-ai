@@ -22,9 +22,11 @@ from saber.knowledge.store import KnowledgeStore
 from saber.session import Finding, Session, SessionManager
 from saber.skills.executor import SkillExecutor
 from saber.skills.registry import SkillRegistry
+from saber.tools.base import BaseExecutor
 from saber.tools.docker import DockerExecutor
+from saber.tools.local import LocalExecutor
 from saber.tools.sandbox import Sandbox
-from saber.tools.toolkit import ToolRegistry
+from saber.tools.toolkit import ToolDef, ToolRegistry
 
 logger = structlog.get_logger()
 
@@ -96,6 +98,7 @@ class AgentController:
         self.session_mgr = session_manager
         self.skill_registry = skill_registry
         self.tool_registry = tool_registry
+        self._register_custom_tools()
         self.on_output = on_output
         self.shared_context = SharedContext(target=session.target)
         self.primary_agent: AgentLoop | None = None
@@ -107,9 +110,26 @@ class AgentController:
         self._target_memory = TargetMemoryStore()
         self._user_input = UserInputProtocol()
 
+    def _register_custom_tools(self) -> None:
+        """Register tools from custom_tools config."""
+        path = self.config.custom_tools.ppmap_path
+        if path:
+            self.tool_registry.register(ToolDef(
+                name="ppmap",
+                command="ppmap", # Wrapper in AgentLoop handles actual call
+                description="High-performance Prototype Pollution scanner (Enterprise v4.x)",
+                category="exploit"
+            ))
+
     def _create_agent(self, role: str, target: str) -> AgentLoop:
         memory = MemoryStore(self.config)
-        docker = DockerExecutor(self.config, self.session.id)
+        
+        # Select Executor
+        if self.config.executor.type == "host":
+            executor: BaseExecutor = LocalExecutor(self.config, self.session.id)
+        else:
+            executor = DockerExecutor(self.config, self.session.id)
+            
         sandbox = Sandbox(self.config, self.session.id)
         planner = TaskPlanner(self.router, self.config, self._knowledge)
         decision = DecisionEngine(
@@ -119,7 +139,7 @@ class AgentController:
             self.config,
             self._knowledge,
         )
-        skill_executor = SkillExecutor(docker)
+        skill_executor = SkillExecutor(executor)
         fp_engine = FalsePositiveEngine(
             self.router,
             knowledge=self._knowledge,
@@ -131,7 +151,7 @@ class AgentController:
             session=self.session,
             router=self.router,
             memory=memory,
-            docker=docker,
+            executor=executor,
             sandbox=sandbox,
             planner=planner,
             decision_engine=decision,

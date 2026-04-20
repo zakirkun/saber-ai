@@ -14,7 +14,7 @@ from saber_cli.commands.config import config_app
 from saber_cli.commands.mode import mode_app
 from saber_cli.commands.phase import phase_app
 from saber_cli.commands.session import session_app
-from saber_cli.commands.start import start
+from saber_cli.commands.start import start, run
 from saber_cli.commands.workspace import workspace_app
 
 app = typer.Typer(
@@ -25,6 +25,7 @@ app = typer.Typer(
 )
 
 app.command("start")(start)
+app.command("run")(run)
 app.add_typer(session_app, name="session", help="Manage sessions")
 app.add_typer(mode_app, name="mode", help="Operation modes")
 app.add_typer(phase_app, name="phase", help="Pentest phases")

@@ -46,6 +46,7 @@ _BUILTIN_TOOLS: list[ToolDef] = [
     ToolDef(name="wpscan", command="wpscan", description="WordPress scanner", timeout=600, category="analyze"),
     ToolDef(name="dalfox", command="dalfox", description="XSS scanner", timeout=600, category="exploit"),
     ToolDef(name="commix", command="commix", description="Command injection", timeout=600, category="exploit"),
+    ToolDef(name="ppmap", command="ppmap", description="Prototype Pollution scanner", timeout=300, category="exploit"),
     ToolDef(name="arjun", command="arjun", description="Parameter discovery", timeout=300, category="analyze"),
     ToolDef(name="gitleaks", command="gitleaks", description="Secret scanning", timeout=300, category="analyze"),
     ToolDef(name="trufflehog", command="trufflehog", description="Secret scanning", timeout=300, category="analyze"),
@@ -65,7 +66,40 @@ class ToolRegistry:
 
     def __init__(self) -> None:
         self._tools: dict[str, ToolDef] = {}
+        self._unavailable: set[str] = set()  # Tools not found on system
         self._load_builtins()
+
+    def check_availability(self) -> dict[str, bool]:
+        """Check which registered tools are available on the system.
+
+        Uses ``shutil.which`` to probe the system PATH.  Missing tools
+        are recorded so the engine can skip them gracefully.
+        """
+        import shutil
+
+        status: dict[str, bool] = {}
+        for name, tool in self._tools.items():
+            binary = tool.command.split()[0]  # e.g. "amass enum" → "amass"
+            found = shutil.which(binary) is not None
+            status[name] = found
+            if not found:
+                self._unavailable.add(name)
+                logger.warning("tool_unavailable", tool=name, binary=binary)
+            else:
+                self._unavailable.discard(name)
+        avail = sum(1 for v in status.values() if v)
+        logger.info("tool_availability_check", total=len(status), available=avail,
+                     missing=len(status) - avail)
+        return status
+
+    def is_available(self, name: str) -> bool:
+        """Return True if the tool is installed on the system."""
+        return name not in self._unavailable
+
+    @property
+    def available_tools(self) -> list[ToolDef]:
+        """Return only tools that passed the availability check."""
+        return [t for n, t in self._tools.items() if n not in self._unavailable]
 
     def _load_builtins(self) -> None:
         for tool in _BUILTIN_TOOLS:

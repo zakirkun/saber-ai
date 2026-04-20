@@ -1,0 +1,12 @@
+name: prepare-artifact
+version: "1.0"
+description: Prepare and copy a local artifact into the executor workspace for subsequent skill steps.
+author: saber-copilot
+keywords: [artifact, prepare, workspace]
+tags: [utility]
+steps:
+  - id: s1
+    description: "Prepare an artifact by copying a local file into the executor workspace using the CLI helper."
+    tool: "python"
+    action: "exec"
+    args: "scripts/prepare_artifact_cli.py --src {src} --session {session}"

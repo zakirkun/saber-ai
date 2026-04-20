@@ -40,7 +40,7 @@ class _LoopLifecycleMixin:
         session: Session,
         router: AIRouter,
         memory: MemoryStore,
-        docker: DockerExecutor,
+        executor: BaseExecutor,
         sandbox: Sandbox,
         planner: TaskPlanner,
         decision_engine: DecisionEngine,
@@ -58,7 +58,7 @@ class _LoopLifecycleMixin:
         self.session = session
         self.router = router
         self.memory = memory
-        self.docker = docker
+        self.executor = executor
         self.sandbox = sandbox
         self.planner = planner
         self.decision = decision_engine
@@ -103,7 +103,8 @@ class _LoopLifecycleMixin:
         result = SessionResult(session_id=self.session.id)
 
         try:
-            await self.docker.ensure_container()
+            if hasattr(self.executor, "ensure_container"):
+                await self.executor.ensure_container() # type: ignore
             self.sandbox.initialize()
             await self.memory.initialize(self.session.id)
 
@@ -133,8 +134,8 @@ class _LoopLifecycleMixin:
 
                 self.session.iteration = iteration
 
-                if not await self.docker.is_healthy():
-                    self._emit("[HEALTH] Container unhealthy, recovering...")
+                if not await self.executor.is_healthy():
+                    self._emit("[HEALTH] Execution environment unhealthy, attempting recovery...")
 
                 iter_result = await self._execute_iteration(iteration, objective)
                 result.iterations = iteration + 1

@@ -53,7 +53,75 @@ saber start --target example.com --plain
 
 > **Note:** When invoked from within this repository (or any ancestor directory that
 > contains `docker/docker-compose.yml`), `saber start` will automatically detect and
-> start the Docker Compose stack. Pass `--skip-compose` to bypass this behaviour.
+> start the Docker Compose stack. Pass `--skip-compose` if you are running natively on Kali Linux and want to use local tools instead of the Docker sandbox.
+
+### Native Execution (Kali Linux)
+
+SABER runs directly on Kali Linux without the Docker sandbox. Use `--skip-compose` to
+bypass Docker and execute tools from your local PATH.
+
+```bash
+# Launch SABER in native mode
+saber start --target example.com --mode PENTEST --skip-compose
+```
+
+**Native tool installation** — install the tools you need before running:
+
+```bash
+# Core recon tools (most are preinstalled on Kali)
+sudo apt install -y nmap masscan nikto whatweb sslscan
+
+# Go-based tools
+go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+go install github.com/projectdiscovery/httpx/cmd/httpx@latest
+go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+go install github.com/projectdiscovery/katana/cmd/katana@latest
+go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
+go install github.com/hahwul/dalfox/v2@latest
+
+# ppmap — Prototype Pollution scanner (v4.4.2 Enterprise)
+git clone https://github.com/aarsaputra/ppmap-proto-pollution.git /opt/ppmap
+cd /opt/ppmap && pip install -r requirements.txt
+sudo ln -sf /opt/ppmap/ppmap.py /usr/local/bin/ppmap
+
+# Python-based exploit tools
+pipx install sqlmap
+pipx install commix
+```
+
+SABER auto-detects which tools are available via `shutil.which()`. Missing tools are
+gracefully skipped — the AI will suggest alternatives from its metadata database.
+
+## Safety Guardrails
+
+SABER enforces a 3-layer safety system that is **active in both Docker and native mode**:
+
+| Layer | Component | Protection |
+|:--|:--|:--|
+| 1 | **SupervisionLayer** | Command whitelist (`SAFE_COMMAND_PREFIXES`), dangerous pattern blocklist (`rm -rf /`, `mkfs`, `dd`, `shutdown`), Reflector/Watchdog/Mentor AI guidance system |
+| 2 | **SandboxVerifier** | Static analysis of all commands before execution — banned tools (`rm`, `dd`, `chmod`), banned patterns (`curl\|sh`, `nc -e`), excessive piping detection. Optional dry-run in ephemeral container |
+| 3 | **Workspace Sandbox** | Path traversal protection on all file I/O — prevents writes outside session workspace |
+
+## ppmap — Prototype Pollution Scanner
+
+SABER includes native integration for [`ppmap v4.4.2 Enterprise`](https://github.com/aarsaputra/ppmap-proto-pollution)
+(32 detection methods, 266+ payloads, 15 CVEs, 9 scanner tiers).
+
+**Multi-Signal Enforcement Engine** — ppmap is triggered automatically and deterministically
+when the AI detects JavaScript-heavy tech stacks (jQuery, Lodash, Node.js, Express, React, Vue),
+JSON content-types, or bracket-notation parameters. This is **not** LLM-dependent — it uses a
+weighted scoring system with a threshold of 40 points.
+
+| Signal | Weight | Example |
+|:--|:--|:--|
+| jQuery detected | 40 | Instant trigger |
+| Lodash detected | 35 | +1 signal = trigger |
+| Node.js / Express | 30 | +JSON = trigger |
+| JSON content-type | 25 | Combined signal |
+| Bracket params `user[id]` | 35 | +API path = trigger |
+
+Scan modes: `--poc` (quick), `--scan --no-crawl` (targeted), `--scan-full` (discovery+attack),
+`--discover` (recon only). Presets: `--preset quick\|thorough\|stealth`.
 
 ## Operation Modes
 
@@ -112,7 +180,8 @@ The `docker/` directory ships a Compose file that orchestrates four services:
 The Kali image (`docker/containers/Dockerfile`) is based on the
 [airecon-promax container layout](https://github.com/yuusha-project/airecon-promax/tree/main/airecon/containers)
 and ships with 100+ preinstalled reconnaissance, exploitation, and post-exploitation
-tools, a non-root `pentester` user, and a self-signed CA for proxy interception.
+tools (including `ppmap v4.4.2 Enterprise` with Multi-Signal Enforcement Engine),
+a non-root `pentester` user, and a self-signed CA for proxy interception.
 
 ## Configuration
 

@@ -168,19 +168,34 @@ def config_wizard(
         prov.ollama.model = model.strip()
 
     if not quick:
-        console.print("\n[bold]3. Docker sandbox[/bold]")
-        config.docker.kali_image = Prompt.ask(
-            "Kali image",
-            default=config.docker.kali_image,
-        ).strip()
-        config.docker.container_name = Prompt.ask(
-            "Container name",
-            default=config.docker.container_name,
-        ).strip()
-        config.docker.command_timeout = IntPrompt.ask(
-            "Command timeout (seconds)",
-            default=config.docker.command_timeout,
+        console.print("\n[bold]3. Execution Environment[/bold]")
+        executor_type = Prompt.ask(
+            "Where should tools be executed? (container/host)",
+            choices=["container", "host"],
+            default=config.executor.type,
         )
+        config.executor.type = executor_type
+
+        if executor_type == "container":
+            console.print("\n[bold]Docker sandbox settings[/bold]")
+            config.docker.kali_image = Prompt.ask(
+                "Kali image",
+                default=config.docker.kali_image,
+            ).strip()
+            config.docker.container_name = Prompt.ask(
+                "Container name",
+                default=config.docker.container_name,
+            ).strip()
+            config.docker.command_timeout = IntPrompt.ask(
+                "Command timeout (seconds)",
+                default=config.docker.command_timeout,
+            )
+        else:
+            console.print("\n[dim]Skipping Docker settings (Host mode selected)[/dim]")
+            config.executor.safe_mode = Confirm.ask(
+                "Enable Security Guardlines (Recommended for Host mode)?",
+                default=config.executor.safe_mode,
+            )
 
         console.print("\n[bold]4. Workspace[/bold]")
         config.workspace.base_dir = Prompt.ask(
@@ -234,6 +249,7 @@ def config_wizard(
     table.add_column("Value")
     table.add_row("ai.primary", config.ai.primary)
     table.add_row("ai.thinking_provider", config.ai.thinking_provider)
+    table.add_row("executor.type", config.executor.type)
     table.add_row("docker.container_name", config.docker.container_name)
     if not quick:
         table.add_row("workspace.base_dir", config.workspace.base_dir)

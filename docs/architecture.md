@@ -92,6 +92,41 @@ saber-ai/
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
+## Execution Modes
+
+SABER supports two execution modes, selectable based on the operator's environment:
+
+### Docker Sandbox Mode (Default)
+
+Tools run inside a **Kali Linux Docker container** managed by `DockerExecutor`.
+This mode is ideal for non-Kali hosts (Ubuntu, macOS, etc.) where offensive tools
+are not natively installed. The Docker image bundles 100+ tools from Kali repositories.
+
+```bash
+saber start --target example.com          # Uses Docker sandbox
+```
+
+### Host Mode (Native Kali Linux)
+
+For operators already running **Kali Linux** (or any system with pentest tools
+installed), SABER can execute tools directly on the host via `LocalExecutor`.
+This eliminates the Docker overhead and uses tools already present in the system
+PATH.
+
+```bash
+saber run target.com                      # Uses host tools directly
+saber start --target example.com --plain  # REPL mode, same host execution
+```
+
+| Feature | Docker Mode | Host Mode |
+|---------|------------|------------|
+| Requires Docker | Yes | No |
+| Tool installation | Automatic (in image) | Manual (system packages) |
+| Execution isolation | Container sandbox | Host process |
+| Best for | Non-Kali systems | Kali Linux operators |
+| CLI command | `saber start` | `saber run` |
+| Tool availability | Fixed (image-bundled) | Dynamic (`shutil.which` check) |
+
 ## Data Flow
 
 1. **User input** enters through the Textual TUI or the plain Rich REPL.
@@ -148,9 +183,30 @@ evaluation provides AI-reasoned overrides.
 
 ## Security Model
 
-- All tool execution occurs **inside the Docker sandbox**, never on the host.
+- **Docker mode:** all tool execution occurs inside the Docker sandbox, never on
+  the host. The container uses configurable network and privilege settings.
+- **Host mode:** tools run directly on the host via `LocalExecutor`. A
+  `CommandGuard` validates every command before execution and blocks unsafe
+  operations. This mode is designed for operators who understand the risk of
+  running tools on their own system (e.g. Kali Linux pentesters).
 - `allow_destructive` defaults to `false`; destructive actions require explicit opt-in.
 - The supervision layer scores every agent action for evidence, reproducibility,
   and impact before it reaches the final report.
 - User-input protocol (`UserInputProtocol`) pauses the agent loop for interactive
   credentials (CAPTCHA, TOTP, passwords) rather than guessing.
+
+### Guardrail Layers (Active in Both Modes)
+
+| Layer | Component | File |
+|:--|:--|:--|
+| 1 | `SupervisionLayer` — command whitelist, dangerous pattern blocklist, Reflector/Watchdog/Mentor | `agent/supervision.py` |
+| 2 | `SandboxVerifier` — static analysis, banned tools/patterns, optional dry-run | `agent/sandbox_verifier.py` |
+| 3 | `Sandbox` — path traversal protection on workspace I/O | `tools/sandbox.py` |
+
+### Tool Enforcement Engines
+
+The `PpmapEnforcementGate` (`agent/ppmap_engine.py`) provides deterministic,
+signal-based triggering for the ppmap Prototype Pollution scanner. It uses a
+weighted scoring model (tech stack, content-type, URL structure) to ensure ppmap
+runs when conditions are met, regardless of LLM reasoning. An `ExecutionVerifier`
+tracks the full lifecycle to prevent silent task drops.

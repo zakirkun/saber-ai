@@ -85,6 +85,28 @@ services are not running. To bypass this behaviour:
 saber start --skip-compose
 ```
 
+## Host Mode (Native Kali Linux — No Docker Required)
+
+If you are running **Kali Linux** (or any system with pentest tools already
+installed), you can skip Docker entirely and run SABER in **host mode**:
+
+```bash
+# Autonomous pentest — runs tools directly on your system
+saber run target.com
+
+# With options
+saber run target.com --mode aggressive --max-concurrency 10
+saber run target.com --output report.json
+```
+
+Host mode uses `LocalExecutor` and checks tool availability via `shutil.which`
+at startup. Missing tools are logged and skipped gracefully — you do not need
+every tool installed.
+
+> **Note:** Host mode is designed for operators who understand the implications
+> of running offensive tools directly on their system. A `CommandGuard` validates
+> all commands before execution.
+
 ## Starting SABER
 
 ### Textual TUI (Default)

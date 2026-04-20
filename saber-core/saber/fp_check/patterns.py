@@ -107,6 +107,13 @@ KNOWN_FP_PATTERNS: list[FPPattern] = [
         confidence=0.4,
         action="verify",
     ),
+    FPPattern(
+        pattern="no prototype pollution detected",
+        tool="ppmap",
+        description="PPmap found no pollution, target likely clean",
+        confidence=0.9,
+        action="mark_clean",
+    ),
 ]
 
 

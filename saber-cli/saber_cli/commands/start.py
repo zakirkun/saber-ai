@@ -122,3 +122,41 @@ async def _start_plain(
             f"\n[green]Completed {result.iterations} iterations, "
             f"{len(result.findings)} findings[/green]\n"
         )
+
+
+# ---------------------------------------------------------------------------
+# saber run <target> — autonomous pentest mode (v2.1)
+# ---------------------------------------------------------------------------
+
+def run(
+    target: str = typer.Argument(..., help="Target domain or URL"),
+    mode: str = typer.Option("stealth", "--mode", "-m", help="stealth or aggressive"),
+    max_concurrency: int = typer.Option(5, "--max-concurrency", "-c", help="Max parallel workers"),
+    max_tasks: int = typer.Option(500, "--max-tasks", help="Max total tasks"),
+    output: Optional[str] = typer.Option(None, "--output", "-o", help="Output JSON report path"),
+) -> None:
+    """Launch SABER V2 autonomous pentest against a target."""
+    print_banner()
+    console.print(f"[bold cyan]SABER v2.1 — Autonomous Pentest Engine[/bold cyan]")
+    console.print(f"[cyan]Target:[/cyan] {target}")
+    console.print(f"[cyan]Mode:[/cyan] {mode}")
+    console.print(f"[cyan]Concurrency:[/cyan] {max_concurrency}")
+    console.print()
+
+    from saber.agent.agent_v2 import AutonomousRunner, RunConfig
+
+    rc = RunConfig(
+        target=target,
+        mode=mode,
+        max_concurrency=max_concurrency,
+        max_tasks=max_tasks,
+        output_path=output,
+    )
+
+    try:
+        asyncio.run(AutonomousRunner(rc).execute())
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Pentest interrupted. Partial results may be available.[/yellow]")
+    except Exception as e:
+        console.print(f"\n[bold red]Error: {e}[/bold red]")
+        raise typer.Exit(1)

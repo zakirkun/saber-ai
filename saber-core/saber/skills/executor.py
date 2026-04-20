@@ -10,7 +10,8 @@ from typing import Any
 import structlog
 
 from saber.skills.loader import SkillDefinition, SkillStep
-from saber.tools.docker import DockerExecutor, ExecResult
+from saber.tools.base import BaseExecutor, ExecResult
+from saber.tools.toolkit import ToolRegistry
 
 logger = structlog.get_logger()
 
@@ -37,7 +38,9 @@ def _shell_blocks_from_markdown(md: str) -> list[str]:
 
 def _env_preamble(variables: dict[str, str]) -> str:
     """Export common vars so playbook snippets see target context inside the container."""
-    lines = ["cd /workspace 2>/dev/null || true"]
+    # Keep preamble minimal and avoid shell metacharacters so Host mode's CommandGuard
+    # does not block execution. Avoid redirection and boolean operators.
+    lines = ["cd /workspace"]
     for key, raw in variables.items():
         if raw is None or str(raw).strip() == "":
             continue
@@ -90,8 +93,8 @@ def _format_step_block(step_id: str, sr: StepResult) -> str:
 class SkillExecutor:
     """Executes a skill's steps sequentially in the Docker sandbox."""
 
-    def __init__(self, docker: DockerExecutor) -> None:
-        self.docker = docker
+    def __init__(self, executor: BaseExecutor) -> None:
+        self.executor = executor
 
     def _interpolate(self, template: str, variables: dict[str, str]) -> str:
         """Replace {variable} and {{variable}} placeholders in command args."""
@@ -120,7 +123,7 @@ class SkillExecutor:
     ) -> SkillResult:
         result = SkillResult(skill_name=skill.name)
 
-        await self.docker.ensure_container()
+        await self.executor.ensure_container()
 
         if not skill.steps and (skill.playbook_md or skill.thinking_hints):
             md = (skill.playbook_md or skill.thinking_hints or "").strip()
@@ -145,7 +148,7 @@ class SkillExecutor:
                     block=i + 1,
                     script_chars=len(script),
                 )
-                exec_result = await self.docker.exec(script, timeout=900)
+                exec_result = await self.executor.exec(script, timeout=900)
                 step_result = StepResult(
                     step_id=f"md_shell_{i + 1}",
                     tool="markdown_playbook",
@@ -234,7 +237,7 @@ class SkillExecutor:
             )
 
         logger.info("skill_step_exec", step=step.id, command=command[:200])
-        exec_result: ExecResult = await self.docker.exec(command, timeout=step.timeout)
+        exec_result: ExecResult = await self.executor.exec(command, timeout=step.timeout)
 
         return StepResult(
             step_id=step.id,
