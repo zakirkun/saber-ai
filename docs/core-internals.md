@@ -124,6 +124,18 @@ Four guards run after every tool execution:
 | Mentor    | Injects post-execution guidance based on tool output patterns |
 | Quality   | Scores each finding on evidence, reproducibility, and impact (0–1 each) |
 
+### PpmapEnforcementGate (`agent/ppmap_engine.py`)
+
+Deterministic, signal-based execution trigger for the ppmap Prototype Pollution
+scanner. Runs after every tool result is processed — **not LLM-dependent**.
+
+- Collects signals from tech stack (jQuery/Lodash/Node.js), content-type, URL
+  structure (bracket params, `/api/` paths), and JS file presence.
+- Weighted scoring with threshold of 40 — e.g. jQuery alone (40) triggers immediately.
+- Anti-noise filters skip static files and non-JS backends.
+- `PpmapExecutionVerifier` tracks the lifecycle (CREATED → EXECUTED → FINDING_STORED)
+  to ensure no enforced tasks are silently dropped.
+
 ### ContextManager (`agent/context_manager.py`)
 
 Five-step progressive compression:

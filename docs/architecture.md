@@ -194,3 +194,19 @@ evaluation provides AI-reasoned overrides.
   and impact before it reaches the final report.
 - User-input protocol (`UserInputProtocol`) pauses the agent loop for interactive
   credentials (CAPTCHA, TOTP, passwords) rather than guessing.
+
+### Guardrail Layers (Active in Both Modes)
+
+| Layer | Component | File |
+|:--|:--|:--|
+| 1 | `SupervisionLayer` — command whitelist, dangerous pattern blocklist, Reflector/Watchdog/Mentor | `agent/supervision.py` |
+| 2 | `SandboxVerifier` — static analysis, banned tools/patterns, optional dry-run | `agent/sandbox_verifier.py` |
+| 3 | `Sandbox` — path traversal protection on workspace I/O | `tools/sandbox.py` |
+
+### Tool Enforcement Engines
+
+The `PpmapEnforcementGate` (`agent/ppmap_engine.py`) provides deterministic,
+signal-based triggering for the ppmap Prototype Pollution scanner. It uses a
+weighted scoring model (tech stack, content-type, URL structure) to ensure ppmap
+runs when conditions are met, regardless of LLM reasoning. An `ExecutionVerifier`
+tracks the full lifecycle to prevent silent task drops.
