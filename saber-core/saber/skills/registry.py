@@ -67,9 +67,33 @@ class SkillRegistry:
         )
 
     def load_all(self, knowledge: KnowledgeStore | None = None) -> None:
-        """Load community Markdown playbooks + user skills. Built-in YAML is disabled (community-only)."""
+        """Load built-in essentials, community Markdown playbooks, then user overrides."""
+        self.load_builtin_essentials()
         self.load_community_airecon(knowledge)
         self.load_user_skills()
+
+    def load_builtin_essentials(self) -> None:
+        """Load a small, explicit built-in subset used by core runtime.
+
+        We avoid loading every YAML built-in by default; this keeps behavior stable while
+        enabling core capabilities (e.g. RAG memory recall skill).
+        """
+        candidates = [
+            BUILTIN_SKILLS_DIR / "rag-recall.yaml",
+        ]
+        loaded = 0
+        for path in candidates:
+            if not path.is_file():
+                continue
+            try:
+                skill = self._loader.load_file(path)
+                self.register(skill)
+                loaded += 1
+            except Exception as exc:
+                logger.warning("builtin_skill_load_error", path=str(path), error=str(exc))
+
+        if loaded:
+            logger.info("builtin_essential_skills_loaded", count=loaded)
 
     def register(self, skill: SkillDefinition) -> None:
         self._skills[skill.name] = skill

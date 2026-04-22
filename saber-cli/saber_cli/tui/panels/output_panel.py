@@ -36,6 +36,16 @@ class OutputPanel(Vertical):
         log = self.query_one("#output-log", RichLog)
         if text.startswith("[THINKING]"):
             log.write(f"[dim cyan]{text}[/dim cyan]")
+        elif text.startswith("[PLAN]"):
+            log.write(f"[bold magenta]{text}[/bold magenta]")
+        elif text.startswith("[DEEP-THINK]"):
+            log.write(f"[magenta]{text}[/magenta]")
+        elif text.startswith("[RESEARCH]"):
+            log.write(f"[blue]{text}[/blue]")
+        elif text.startswith("[CMD]"):
+            log.write(f"[bold cyan]{text}[/bold cyan]")
+        elif text.startswith("[OUT]"):
+            log.write(f"[white]{text}[/white]")
         elif text.startswith("[ERROR]"):
             log.write(f"[bold red]{text}[/bold red]")
         elif text.startswith("[DONE]"):

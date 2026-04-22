@@ -29,7 +29,8 @@ and work independently of the TUI.
 - **Docker Compose auto-start** — `saber start` automatically detects and starts
   the Compose stack before launching the TUI. Use `--skip-compose` to bypass.
 - **Configuration wizard** — `saber config wizard` walks through provider
-  selection, API keys, Docker, workspace, agent, and knowledge settings.
+  selection, API keys, Docker, workspace, agent cognition cadence, and
+  knowledge settings.
 - **Natural-language input** — type objectives in plain English; meta-commands
   (`target`, `mode`, `status`, `spawn`, `kill`, `clear`, `exit`) are handled locally.
 

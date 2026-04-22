@@ -93,8 +93,50 @@ def _format_step_block(step_id: str, sr: StepResult) -> str:
 class SkillExecutor:
     """Executes a skill's steps sequentially in the Docker sandbox."""
 
-    def __init__(self, executor: BaseExecutor) -> None:
+    def __init__(self, executor: BaseExecutor, memory_store: Any | None = None) -> None:
         self.executor = executor
+        self.memory_store = memory_store
+
+    @staticmethod
+    def _parse_rag_query(raw: str, default_top_k: int = 5) -> tuple[str, int]:
+        """Parse rag step args with optional `top_k=<n>` directive.
+
+        Examples:
+            "prototype pollution" -> ("prototype pollution", 5)
+            "prototype pollution; top_k=8" -> ("prototype pollution", 8)
+        """
+        text = (raw or "").strip()
+        top_k = default_top_k
+
+        m = re.search(r"\btop_k\s*=\s*(\d+)\b", text, flags=re.IGNORECASE)
+        if m:
+            try:
+                top_k = max(1, int(m.group(1)))
+            except ValueError:
+                top_k = default_top_k
+            text = re.sub(r"\btop_k\s*=\s*\d+\b", "", text, flags=re.IGNORECASE).strip()
+
+        text = re.sub(r"^[;|,\s]+", "", text)
+        text = re.sub(r"[;|,\s]+$", "", text)
+        return text, top_k
+
+    def _format_rag_results(self, query: str, top_k: int, items: list[dict[str, Any]]) -> str:
+        if not items:
+            return f"[RAG] query='{query}' top_k={top_k}: no matches\n"
+
+        lines = [f"[RAG] query='{query}' top_k={top_k} matches={len(items)}"]
+        for idx, item in enumerate(items, start=1):
+            item_id = str(item.get("id", ""))
+            distance = item.get("distance", 0.0)
+            snippet = str(item.get("text", "")).replace("\n", " ").strip()
+            if len(snippet) > 220:
+                snippet = snippet[:220] + "..."
+            meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+            typ = str(meta.get("type", "")) if meta else ""
+            lines.append(
+                f"{idx}. id={item_id or '-'} type={typ or '-'} distance={distance:.4f} text={snippet}"
+            )
+        return "\n".join(lines) + "\n"
 
     def _interpolate(self, template: str, variables: dict[str, str]) -> str:
         """Replace {variable} and {{variable}} placeholders in command args."""
@@ -203,6 +245,65 @@ class SkillExecutor:
     ) -> StepResult:
         raw_action = (step.action or "").strip()
         action_lower = raw_action.lower()
+
+        if action_lower == "rag_query":
+            raw_query = self._interpolate(step.args or "", variables)
+            query, top_k = self._parse_rag_query(raw_query)
+
+            if re.fullmatch(r"\{\w+\}", query):
+                fallback = (
+                    variables.get("target")
+                    or variables.get("target_url")
+                    or variables.get("target_domain")
+                    or ""
+                )
+                query = fallback.strip() or query.strip("{}")
+
+            if not query:
+                return StepResult(
+                    step_id=step.id,
+                    tool="rag",
+                    command="rag_query",
+                    exit_code=0,
+                    stdout="[RAG] Skipped: empty query\n",
+                    stderr="",
+                    action=raw_action,
+                )
+
+            if self.memory_store is None:
+                return StepResult(
+                    step_id=step.id,
+                    tool="rag",
+                    command=f"rag_query {query}",
+                    exit_code=0,
+                    stdout="[RAG] Memory store unavailable\n",
+                    stderr="",
+                    action=raw_action,
+                )
+
+            try:
+                items = await self.memory_store.recall(query, top_k=top_k)
+            except Exception as exc:
+                return StepResult(
+                    step_id=step.id,
+                    tool="rag",
+                    command=f"rag_query {query}",
+                    exit_code=1,
+                    stdout="",
+                    stderr=f"[RAG] recall failed: {exc}",
+                    action=raw_action,
+                )
+
+            return StepResult(
+                step_id=step.id,
+                tool="rag",
+                command=f"rag_query {query}",
+                exit_code=0,
+                stdout=self._format_rag_results(query, top_k, items),
+                stderr="",
+                action=raw_action,
+            )
+
         # `action: exec` means run tool/args in Docker; other actions are planner hints only.
         if raw_action and action_lower != "exec":
             return StepResult(

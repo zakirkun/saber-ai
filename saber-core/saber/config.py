@@ -8,7 +8,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-
 SABER_HOME = Path.home() / ".saber"
 CONFIG_PATH = SABER_HOME / "config.json"
 
@@ -100,9 +99,28 @@ class ExecutorConfig(BaseModel):
     #: If not empty, only these tools can be executed in host mode.
     allowed_tools: list[str] = Field(default_factory=list)
     #: Blocked commands/patterns (e.g. rm, dd, mkfs).
-    blocked_commands: list[str] = Field(default_factory=lambda: ["rm", "dd", "mkfs", "shutdown", "reboot", "sudo", "su"])
+    blocked_commands: list[str] = Field(
+        default_factory=lambda: [
+            "rm",
+            "dd",
+            "mkfs",
+            "shutdown",
+            "reboot",
+            "sudo",
+            "su",
+        ]
+    )
     #: Blocked paths for file operations or redirects.
-    protected_paths: list[str] = Field(default_factory=lambda: ["/etc", "/root", "/boot", "/var/log", "/home/*/.ssh", "/home/*/.bashrc"])
+    protected_paths: list[str] = Field(
+        default_factory=lambda: [
+            "/etc",
+            "/root",
+            "/boot",
+            "/var/log",
+            "/home/*/.ssh",
+            "/home/*/.bashrc",
+        ]
+    )
 
 
 class CaidoConfig(BaseModel):
@@ -139,6 +157,16 @@ class AgentConfig(BaseModel):
     reflection_interval: int = 15
     consistency_calls: int = 2
     repeat_tool_limit: int = 2
+    #: Enable extra tactical reasoning in RECON/ANALYZE phases.
+    deep_think_enabled: bool = True
+    #: Iteration cadence for deep thinking in RECON/ANALYZE.
+    deep_think_interval: int = 3
+    #: Enable external research enrichment in RECON/ANALYZE phases.
+    research_enabled: bool = True
+    #: Iteration cadence for research in RECON/ANALYZE.
+    research_interval: int = 4
+    #: Max SearXNG rows to ingest per research call.
+    research_top_k: int = 5
 
 
 class BrowserConfig(BaseModel):

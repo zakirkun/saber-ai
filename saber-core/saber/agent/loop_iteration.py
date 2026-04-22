@@ -23,6 +23,7 @@ class _LoopIterationMixin:
             phase=self.session.current_phase.value
         )
         pipeline_prompt = self.pipeline.get_phase_prompt()
+        phase_guidance = self._phase_guidance_text(self.session.current_phase.value)
         phase_cfg = self.pipeline.get_phase_config()
         recent_tools = [e.get("tool", "") for e in self._action_log[-6:] if e.get("tool")]
 
@@ -30,23 +31,34 @@ class _LoopIterationMixin:
             target=self.session.target,
             current_phase=self.session.current_phase.value,
             mode=self.session.mode,
-            recent_output=self.memory.short_term.entries[-1].content if self.memory.short_term.entries else "",
+            recent_output=(
+                self.memory.short_term.entries[-1].content
+                if self.memory.short_term.entries
+                else ""
+            ),
             findings_count=len(self.session.findings),
             iteration=iteration,
             recent_skill_names=recent_tools,
             recommended_tools=list(phase_cfg.recommended_tools),
         )
 
+        extra_parts: list[str] = []
         if self._plan and self._plan.next_step:
             step = self._plan.next_step
             ctx.plan_step_text = (step.description or "").strip()
-            extra_parts = [step.description]
-            if pipeline_prompt:
-                extra_parts.append(pipeline_prompt)
-            if reflection_ctx:
-                extra_parts.append(reflection_ctx)
-            if learning_ctx:
-                extra_parts.append(learning_ctx)
+            if step.description:
+                extra_parts.append(step.description)
+
+        if pipeline_prompt:
+            extra_parts.append(pipeline_prompt)
+        if reflection_ctx:
+            extra_parts.append(reflection_ctx)
+        if learning_ctx:
+            extra_parts.append(learning_ctx)
+        if phase_guidance:
+            extra_parts.append(phase_guidance)
+
+        if extra_parts:
             ctx.user_input = "\n\n".join(extra_parts)
 
         decision = await self.decision.decide_next_action(ctx)
@@ -82,11 +94,31 @@ class _LoopIterationMixin:
 
             budget_remaining = self.pipeline.tool_budget_remaining(tool_name)
             if budget_remaining <= 0:
-                result.output = f"[BUDGET] Tool '{tool_name}' has exhausted its budget for this phase"
+                result.output = (
+                    f"[BUDGET] Tool '{tool_name}' has exhausted its budget "
+                    "for this phase"
+                )
                 self._emit(result.output)
                 return result
 
         self._emit(f"[ITER {iteration}] {decision.reasoning}")
+
+        cmd_preview = ""
+        if decision.action_type == "skill" and decision.skill:
+            cmd_preview = f"skill:{decision.skill.name}"
+        elif (decision.command or "").strip():
+            cmd_preview = (decision.command or "").strip()
+        elif decision.tool:
+            if decision.args:
+                args_preview = " ".join(
+                    f"{k}={v}" for k, v in decision.args.items() if v is not None
+                )
+                cmd_preview = f"{decision.tool} {args_preview}".strip()
+            else:
+                cmd_preview = decision.tool
+        else:
+            cmd_preview = "(no command)"
+        self._emit(f"[CMD] {cmd_preview}")
 
         if decision.action_type == "skill" and decision.skill:
             output = await self._execute_skill(decision)
@@ -98,6 +130,9 @@ class _LoopIterationMixin:
             result.output = "No actionable decision"
 
         result.output = self.context_mgr.cap_tool_result(result.output)
+
+        if result.output:
+            self._emit(f"[OUT] {result.output}")
 
         if result.output:
             self.memory.add_context("tool", result.output)
@@ -156,7 +191,8 @@ class _LoopIterationMixin:
                 if hint:
                     self._emit(
                         f"[HINT] Repeated failure on '{tool_name}'. "
-                        f"Alternatives from tooling metadata ({self.session.current_phase.value}): {hint}"
+                        "Alternatives from tooling metadata "
+                        f"({self.session.current_phase.value}): {hint}"
                     )
 
         if self._plan and self._plan.next_step:

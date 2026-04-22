@@ -66,6 +66,11 @@ The `AgentConfig` section of `~/.saber/config.json` exposes:
 | `reflection_interval` | 15      | Iterations between meta-reasoning reflections |
 | `consistency_calls`   | 2       | Alternative reasoning paths for self-consistency checks |
 | `repeat_tool_limit`   | 2       | Maximum duplicate tool executions before blocking |
+| `deep_think_enabled`  | true    | Enable phase-aware deep-thinking in RECON/ANALYZE |
+| `deep_think_interval` | 3       | Iteration cadence for deep-thinking checkpoints |
+| `research_enabled`    | true    | Enable SearXNG-backed research enrichment |
+| `research_interval`   | 4       | Iteration cadence for research checkpoints |
+| `research_top_k`      | 5       | Max research results ingested per checkpoint |
 | `fp_threshold`        | 0.7     | Confidence threshold for false-positive filtering |
 | `dedup_similarity`    | 0.75    | Cosine similarity threshold for finding deduplication |
 

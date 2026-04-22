@@ -51,6 +51,7 @@ def build_saber_runtime(
     skill_registry.load_all(knowledge)
     tool_registry = ToolRegistry()
     tool_registry.merge_from_tools_meta(knowledge)
+    tool_registry.merge_from_hackingtool_catalog()
 
     controller = AgentController(
         config=config,

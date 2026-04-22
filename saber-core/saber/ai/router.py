@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 import structlog
@@ -33,6 +34,13 @@ class AIRouter:
     def __init__(self, config: SaberConfig) -> None:
         self.config = config
         self._providers: dict[str, AIProvider] = {}
+        self._usage: dict[str, Any] = {
+            "calls": 0,
+            "total_tokens": 0,
+            "by_provider": {},
+            "by_task": {},
+            "by_provider_task": {},
+        }
         self._init_providers()
 
     def _init_providers(self) -> None:
@@ -87,6 +95,7 @@ class AIRouter:
                     task=task_type.value,
                     fn=fn_name,
                 )
+                self._record_usage(provider_name, task_type, result)
                 return result
             except Exception as exc:
                 last_error = exc
@@ -101,6 +110,46 @@ class AIRouter:
         raise RuntimeError(
             f"All providers failed for {task_type.value}/{fn_name}: {last_error}"
         )
+
+    def _record_usage(self, provider_name: str, task_type: TaskType, result: Any) -> None:
+        tokens_raw = getattr(result, "tokens_used", 0)
+        try:
+            tokens = max(0, int(tokens_raw or 0))
+        except (TypeError, ValueError):
+            tokens = 0
+
+        self._usage["calls"] = int(self._usage.get("calls", 0)) + 1
+        self._usage["total_tokens"] = int(self._usage.get("total_tokens", 0)) + tokens
+
+        by_provider = self._usage.setdefault("by_provider", {})
+        p = by_provider.setdefault(provider_name, {"calls": 0, "tokens": 0})
+        p["calls"] = int(p.get("calls", 0)) + 1
+        p["tokens"] = int(p.get("tokens", 0)) + tokens
+
+        by_task = self._usage.setdefault("by_task", {})
+        task_key = task_type.value
+        t = by_task.setdefault(task_key, {"calls": 0, "tokens": 0})
+        t["calls"] = int(t.get("calls", 0)) + 1
+        t["tokens"] = int(t.get("tokens", 0)) + tokens
+
+        by_provider_task = self._usage.setdefault("by_provider_task", {})
+        pt = by_provider_task.setdefault(provider_name, {})
+        slot = pt.setdefault(task_key, {"calls": 0, "tokens": 0})
+        slot["calls"] = int(slot.get("calls", 0)) + 1
+        slot["tokens"] = int(slot.get("tokens", 0)) + tokens
+
+    def usage_snapshot(self) -> dict[str, Any]:
+        """Return aggregated token usage since router initialization."""
+        return deepcopy(self._usage)
+
+    def reset_usage(self) -> None:
+        self._usage = {
+            "calls": 0,
+            "total_tokens": 0,
+            "by_provider": {},
+            "by_task": {},
+            "by_provider_task": {},
+        }
 
     async def think(self, prompt: str, context: dict[str, Any]) -> ThinkingResult:
         return await self._try_providers(TaskType.THINK, "think", prompt, context)

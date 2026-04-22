@@ -139,7 +139,7 @@ class AgentController:
             self.config,
             self._knowledge,
         )
-        skill_executor = SkillExecutor(executor)
+        skill_executor = SkillExecutor(executor, memory)
         fp_engine = FalsePositiveEngine(
             self.router,
             knowledge=self._knowledge,

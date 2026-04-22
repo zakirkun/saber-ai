@@ -15,6 +15,7 @@ from saber_cli.commands.mode import mode_app
 from saber_cli.commands.phase import phase_app
 from saber_cli.commands.session import session_app
 from saber_cli.commands.start import start, run
+from saber_cli.commands.tools import tools_app
 from saber_cli.commands.workspace import workspace_app
 
 app = typer.Typer(
@@ -33,6 +34,7 @@ app.add_typer(agent_app, name="agent", help="Agent management")
 app.add_typer(checklist_app, name="checklist", help="Pre-pentest checklists")
 app.add_typer(workspace_app, name="workspace", help="Workspace management")
 app.add_typer(config_app, name="config", help="Configuration")
+app.add_typer(tools_app, name="tools", help="Tool catalog and execution")
 
 
 @app.callback(invoke_without_command=True)
@@ -58,7 +60,8 @@ def main(
             "[dim](use[/dim] [bold]saber start --plain[/bold] [dim]for a simple REPL).[/dim]"
         )
         _main_console.print(
-            "[dim]Subcommands:[/dim] session, mode, phase, agent, checklist, workspace, config.\n"
+            "[dim]Subcommands:[/dim] session, mode, phase, agent, checklist, workspace, "
+            "config, tools.\n"
         )
 
 

@@ -25,9 +25,25 @@ cd saber-core && poetry install && cd ..
 cd saber-cli && poetry install && cd ..
 ```
 
-> **Tip:** Both packages share a virtual environment when Poetry is configured
-> with `virtualenvs.in-project = true`. If you prefer a single environment,
-> create one at the repository root and point both packages to it.
+### venv + Poetry Workflow (Recommended)
+
+```bash
+# Create one repository-level virtualenv
+python -m venv .venv
+
+# Linux/macOS
+source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# Keep Poetry environments inside each package for reproducibility
+poetry config virtualenvs.in-project true --local
+```
+
+Run Poetry commands from the package directory you are working in:
+- `cd saber-core && poetry install`
+- `cd saber-cli && poetry install`
 
 ## First-Run Configuration
 
@@ -58,7 +74,7 @@ saber config show
 |-------------|--------------------------------------------------------------------|
 | `ai`        | `primary`, `thinking_provider`, `fallback_chain`, `providers.*`    |
 | `docker`    | `kali_image`, `auto_build`, `compose_auto_up`, `command_timeout`   |
-| `agent`     | `max_iterations`, `reflection_interval`, `repeat_tool_limit`       |
+| `agent`     | `max_iterations`, `reflection_interval`, `repeat_tool_limit`, `deep_think_*`, `research_*` |
 | `knowledge` | `enabled`, `max_context_chars`                                     |
 | `prompts`   | `profile`, `use_airecon_knowledge`, `inject_phase_prompts`         |
 | `browser`   | `headless`, `stealth`, `proxy`, `timeout`                          |
@@ -85,27 +101,40 @@ services are not running. To bypass this behaviour:
 saber start --skip-compose
 ```
 
-## Host Mode (Native Kali Linux — No Docker Required)
+## Autonomous Run Mode (`saber run`)
 
-If you are running **Kali Linux** (or any system with pentest tools already
-installed), you can skip Docker entirely and run SABER in **host mode**:
+`saber run <target>` now executes in the Docker sandbox by default and aligns
+with the same Compose auto-start flow as `saber start`.
 
 ```bash
-# Autonomous pentest — runs tools directly on your system
+# Autonomous pentest (Docker sandbox)
 saber run target.com
 
 # With options
 saber run target.com --mode aggressive --max-concurrency 10
+saber run target.com --parallel-agents 3
 saber run target.com --output report.json
+
+# Skip compose auto-up if you already manage containers manually
+saber run target.com --skip-compose
 ```
 
-Host mode uses `LocalExecutor` and checks tool availability via `shutil.which`
-at startup. Missing tools are logged and skipped gracefully — you do not need
-every tool installed.
+When `docker.compose_auto_up` is enabled, `run` checks Docker and starts the
+stack if required (`docker compose up -d`).
 
-> **Note:** Host mode is designed for operators who understand the implications
-> of running offensive tools directly on their system. A `CommandGuard` validates
-> all commands before execution.
+Autonomous `run` mode now follows a fixed pipeline:
+
+`RECON -> ENUM -> ANALYZE -> EXPLOIT -> REPORT`
+
+In `RECON` and `ANALYZE`, cognition hooks can run periodic deep-thinking and
+SearXNG-backed research passes. Control them with:
+
+- `agent.deep_think_enabled` / `agent.deep_think_interval`
+- `agent.research_enabled` / `agent.research_interval` / `agent.research_top_k`
+
+Virtual integrations are available in autonomous mode:
+- `caido_*` tools (proxy history/findings via GraphQL)
+- `searxng_*` tools (OSINT and exploit reference searches)
 
 ## Starting SABER
 
@@ -173,6 +202,17 @@ saber workspace open <SESSION_ID>
 
 # Checklist
 saber checklist generate --target example.com
+
+# Tools catalog (hackingtool + SABER metadata)
+saber tools list --source hackingtool
+saber tools search subdomain
+saber tools show subfinder
+saber tools install subfinder
+saber tools run subfinder --args "-d example.com -silent"
+
+# Preview commands without executing
+saber tools install subfinder --dry-run
+saber tools run subfinder --args "-d example.com -silent" --dry-run
 
 # Configuration
 saber config show

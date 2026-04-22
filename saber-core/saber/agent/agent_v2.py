@@ -13,12 +13,16 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import structlog
 
 from saber.agent.models_v2 import SharedContext
 from saber.agent.workflow_engine import DynamicWorkflowEngine, ExecutionLimits
-from saber.tools.local import LocalExecutor
+from saber.config import SaberConfig, load_config
+from saber.knowledge.store import KnowledgeStore
+from saber.tools.base import BaseExecutor
+from saber.tools.docker import DockerExecutor
 from saber.tools.toolkit import ToolRegistry
 
 logger = structlog.get_logger()
@@ -33,6 +37,7 @@ class RunConfig:
     max_tasks: int = 500
     max_depth: int = 10
     max_runtime: int = 3600        # seconds
+    parallel_agents: int = 1
     output_path: str | None = None # path for JSON report
 
 
@@ -47,9 +52,168 @@ class AutonomousRunner:
         4. Produce structured report
     """
 
-    def __init__(self, run_config: RunConfig) -> None:
+    def __init__(self, run_config: RunConfig, config: SaberConfig | None = None) -> None:
         self.run_config = run_config
+        self.config = config or load_config()
+        if self.config.executor.type != "container":
+            self.config = self.config.model_copy(deep=True)
+            self.config.executor.type = "container"
         self._context: SharedContext | None = None
+        self._agent_reports: list[dict[str, Any]] = []
+        self._session_id = f"saber-run-{int(time.time())}"
+        self._executor: BaseExecutor | None = None
+
+    async def _get_executor(self) -> BaseExecutor:
+        if self._executor is None:
+            self._executor = DockerExecutor(self.config, session_id=self._session_id)
+
+        ensure = getattr(self._executor, "ensure_container", None)
+        if callable(ensure):
+            await ensure()
+
+        return self._executor
+
+    def _build_engine(
+        self,
+        executor: BaseExecutor,
+        registry: ToolRegistry,
+        *,
+        role: str,
+        agent_index: int,
+        max_concurrency: int,
+        max_tasks: int,
+    ) -> DynamicWorkflowEngine:
+        engine = DynamicWorkflowEngine(
+            config=self.config,
+            executor=executor,
+            tool_registry=registry,
+        )
+        engine.limits = ExecutionLimits(
+            max_tasks=max_tasks,
+            max_depth=self.run_config.max_depth,
+            max_runtime=self.run_config.max_runtime,
+        )
+        engine.concurrency_limit = max(1, max_concurrency)
+        engine.agent_role = role
+        return engine
+
+    async def _execute_parallel(
+        self,
+        executor: BaseExecutor,
+        registry: ToolRegistry,
+    ) -> tuple[SharedContext, list[dict[str, Any]]]:
+        rc = self.run_config
+        agent_count = max(1, int(rc.parallel_agents))
+        roles = ["recon", "analyze", "exploit", "general"]
+
+        per_agent_concurrency = max(1, rc.max_concurrency // agent_count)
+        if rc.mode == "stealth":
+            per_agent_concurrency = min(per_agent_concurrency, 2)
+
+        per_agent_tasks = max(80, rc.max_tasks // agent_count)
+
+        engines: list[tuple[int, str, DynamicWorkflowEngine]] = []
+        for idx in range(agent_count):
+            role = roles[idx % len(roles)]
+            engine = self._build_engine(
+                executor,
+                registry,
+                role=role,
+                agent_index=idx,
+                max_concurrency=per_agent_concurrency,
+                max_tasks=per_agent_tasks,
+            )
+            engines.append((idx, role, engine))
+
+        async def _run_one(
+            idx: int,
+            role: str,
+            engine: DynamicWorkflowEngine,
+        ) -> tuple[int, str, SharedContext | None, str]:
+            try:
+                ctx = await engine.run(rc.target)
+                return idx, role, ctx, ""
+            except Exception as exc:
+                logger.error("parallel_agent_failed", agent=idx, role=role, error=str(exc))
+                return idx, role, None, str(exc)
+
+        runs = [
+            _run_one(idx, role, engine)
+            for idx, role, engine in engines
+        ]
+        results = await asyncio.gather(*runs)
+
+        contexts: list[SharedContext] = []
+        reports: list[dict[str, Any]] = []
+        for idx, role, ctx, error in results:
+            if ctx is not None:
+                contexts.append(ctx)
+                reports.append(
+                    {
+                        "agent": idx,
+                        "role": role,
+                        "status": "completed",
+                        "findings": len(ctx.findings),
+                        "endpoints": len(ctx.endpoints),
+                        "phase_history": [p.value for p in ctx.phase_history],
+                    }
+                )
+            else:
+                reports.append(
+                    {
+                        "agent": idx,
+                        "role": role,
+                        "status": "failed",
+                        "error": error,
+                    }
+                )
+
+        if not contexts:
+            raise RuntimeError("All autonomous agents failed")
+
+        return self._merge_contexts(contexts), reports
+
+    def _merge_contexts(self, contexts: list[SharedContext]) -> SharedContext:
+        merged = SharedContext(target=self.run_config.target)
+
+        for ctx in contexts:
+            merged.endpoints.update(ctx.endpoints)
+
+            for key, value in ctx.tech_stack.items():
+                if key not in merged.tech_stack:
+                    merged.tech_stack[key] = value
+
+            for phase in ctx.phase_history:
+                merged.mark_phase(phase)
+
+            for phase, stats in ctx.phase_stats.items():
+                slot = merged.phase_stats[phase]
+                slot.queued += stats.queued
+                slot.deferred += stats.deferred
+                slot.executed += stats.executed
+                slot.skipped += stats.skipped
+                slot.findings += stats.findings
+
+            merged.history.extend(ctx.history)
+
+        seen_findings: set[tuple[str, str, str, str]] = set()
+        for ctx in contexts:
+            for finding in ctx.findings:
+                key = (
+                    finding.title.strip().lower(),
+                    finding.target.strip().lower(),
+                    finding.severity.strip().lower(),
+                    finding.tool.strip().lower(),
+                )
+                if key in seen_findings:
+                    continue
+                seen_findings.add(key)
+                merged.findings.append(finding)
+
+        if merged.phase_history:
+            merged.current_phase = merged.phase_history[-1]
+
+        return merged
 
     async def execute(self) -> SharedContext:
         """Main entry-point — runs the full pentest lifecycle."""
@@ -63,44 +227,57 @@ class AutonomousRunner:
 
         # — Step 1: Tool registry + availability —
         registry = ToolRegistry()
-        availability = registry.check_availability()
-        avail_count = sum(1 for v in availability.values() if v)
-        logger.info("tools_ready", available=avail_count, total=len(availability))
+        knowledge = KnowledgeStore(enabled=self.config.knowledge.enabled)
+        registry.merge_from_tools_meta(knowledge)
+        registry.merge_from_hackingtool_catalog()
 
-        if avail_count == 0:
-            logger.error("no_tools_available")
-            raise RuntimeError(
-                "No external tools found on the system. "
-                "Install at least subfinder, httpx, or naabu to continue."
-            )
-
-        # — Step 2: Build lightweight config shim —
-        config = _build_config_shim(rc)
-        executor = LocalExecutor(config, session_id=f"saber-{int(time.time())}")
-
-        # — Step 3: Initialise engine —
-        engine = DynamicWorkflowEngine(
-            config=config,
-            executor=executor,
-            tool_registry=registry,
+        virtual_count = sum(1 for t in registry.list_all() if t.virtual)
+        logger.info(
+            "tools_ready",
+            mode="container",
+            total=registry.count,
+            virtual=virtual_count,
         )
-        engine.limits = ExecutionLimits(
-            max_tasks=rc.max_tasks,
-            max_depth=rc.max_depth,
-            max_runtime=rc.max_runtime,
-        )
-        engine.concurrency_limit = rc.max_concurrency
 
-        if rc.mode == "stealth":
-            engine.concurrency_limit = min(rc.max_concurrency, 3)
+        # — Step 2: Build executor —
+        executor = await self._get_executor()
 
-        # — Step 4: Execute —
+        # — Step 3: Execute —
         try:
-            self._context = await engine.run(rc.target)
+            if rc.parallel_agents > 1:
+                logger.info("parallel_agents_enabled", count=rc.parallel_agents)
+                self._context, self._agent_reports = await self._execute_parallel(
+                    executor,
+                    registry,
+                )
+            else:
+                concurrency = rc.max_concurrency
+                if rc.mode == "stealth":
+                    concurrency = min(rc.max_concurrency, 3)
+
+                engine = self._build_engine(
+                    executor,
+                    registry,
+                    role="general",
+                    agent_index=0,
+                    max_concurrency=concurrency,
+                    max_tasks=rc.max_tasks,
+                )
+                self._context = await engine.run(rc.target)
+                self._agent_reports = [
+                    {
+                        "agent": 0,
+                        "role": "general",
+                        "status": "completed",
+                        "findings": len(self._context.findings),
+                        "endpoints": len(self._context.endpoints),
+                        "phase_history": [p.value for p in self._context.phase_history],
+                    }
+                ]
         except KeyboardInterrupt:
             logger.warning("saber_interrupted")
-            engine._running = False
-            self._context = engine.context
+            if self._context is None:
+                self._context = SharedContext(target=rc.target)
 
         elapsed = time.time() - start
 
@@ -125,17 +302,55 @@ class AutonomousRunner:
         if not ctx:
             return {"error": "No context available"}
 
+        phase_history = [phase.value for phase in ctx.phase_history]
+        phase_stats = {
+            phase.value: {
+                "queued": stats.queued,
+                "deferred": stats.deferred,
+                "executed": stats.executed,
+                "skipped": stats.skipped,
+                "findings": stats.findings,
+            }
+            for phase, stats in ctx.phase_stats.items()
+        }
+        deep_thinking = [
+            {
+                "phase": str(item.get("phase", "")),
+                "summary": str(item.get("summary", "")),
+            }
+            for item in ctx.history
+            if isinstance(item, dict) and item.get("event") == "phase_deep_think"
+        ]
+        research_events = [
+            {
+                "phase": str(item.get("phase", "")),
+                "tool": str(item.get("tool", "")),
+                "preview": str(item.get("preview", "")),
+            }
+            for item in ctx.history
+            if isinstance(item, dict)
+            and item.get("event") == "virtual_tool_result"
+            and str(item.get("tool", "")).startswith("searxng_")
+        ]
+
         return {
             "meta": {
                 "target": ctx.target,
                 "mode": self.run_config.mode,
                 "elapsed_seconds": round(elapsed, 1),
                 "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "current_phase": ctx.current_phase.value,
             },
             "summary": {
                 "findings_count": len(ctx.findings),
                 "endpoints_discovered": len(ctx.endpoints),
                 "tech_stack": ctx.tech_stack,
+                "phase_history": phase_history,
+            },
+            "phases": {
+                "order": ["RECON", "ENUM", "ANALYZE", "EXPLOIT", "REPORT"],
+                "history": phase_history,
+                "stats": phase_stats,
             },
             "findings": [
                 {
@@ -151,12 +366,19 @@ class AutonomousRunner:
                 for f in ctx.findings
             ],
             "endpoints": sorted(ctx.endpoints),
+            "agents": list(self._agent_reports),
+            "cognition": {
+                "deep_thinking": deep_thinking,
+                "research_events": research_events,
+            },
         }
 
     def _print_summary(self, report: dict) -> None:
         meta = report.get("meta", {})
         summary = report.get("summary", {})
+        phases = report.get("phases", {})
         findings = report.get("findings", [])
+        cognition = report.get("cognition", {})
 
         print("\n" + "=" * 60)
         print("  SABER v2.1 — Autonomous Pentest Report")
@@ -166,7 +388,63 @@ class AutonomousRunner:
         print(f"  Duration:   {meta.get('elapsed_seconds', 0)}s")
         print(f"  Endpoints:  {summary.get('endpoints_discovered', 0)}")
         print(f"  Findings:   {summary.get('findings_count', 0)}")
+        agents = report.get("agents", [])
+        if isinstance(agents, list) and agents:
+            print(f"  Agents:     {len(agents)}")
+        history = phases.get("history", [])
+        if history:
+            print(f"  Phases:     {' -> '.join(history)}")
+        if isinstance(cognition, dict):
+            deep = cognition.get("deep_thinking", [])
+            if isinstance(deep, list) and deep:
+                print(f"  DeepThink:  {len(deep)} note(s)")
         print("-" * 60)
+
+        if isinstance(cognition, dict):
+            deep = cognition.get("deep_thinking", [])
+            if isinstance(deep, list):
+                for note in deep[:2]:
+                    if not isinstance(note, dict):
+                        continue
+                    phase = str(note.get("phase", "-")).upper()
+                    summary_line = str(note.get("summary", "")).replace("\n", " ").strip()
+                    if len(summary_line) > 90:
+                        summary_line = summary_line[:89] + "…"
+                    if summary_line:
+                        print(f"  [THINK:{phase:7s}] {summary_line}")
+
+            if isinstance(deep, list) and deep:
+                print("-" * 60)
+
+        if isinstance(agents, list) and len(agents) > 1:
+            for agent in agents:
+                if not isinstance(agent, dict):
+                    continue
+                status = str(agent.get("status", "unknown"))
+                role = str(agent.get("role", "general"))
+                idx = int(agent.get("agent", -1))
+                findings_count = int(agent.get("findings", 0))
+                endpoints_count = int(agent.get("endpoints", 0))
+                print(
+                    f"  [agent-{idx:02d}] role={role:8s} status={status:9s} "
+                    f"findings={findings_count:3d} endpoints={endpoints_count:3d}"
+                )
+
+            print("-" * 60)
+
+        phase_stats = phases.get("stats", {})
+        for phase_name in phases.get("order", []):
+            stat = phase_stats.get(phase_name)
+            if not stat:
+                continue
+            print(
+                f"  [{phase_name:7s}] queued={stat.get('queued', 0):3d} "
+                f"executed={stat.get('executed', 0):3d} "
+                f"findings={stat.get('findings', 0):3d}"
+            )
+
+        if phase_stats:
+            print("-" * 60)
 
         if findings:
             sev_order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -182,26 +460,3 @@ class AutonomousRunner:
         print("=" * 60 + "\n")
 
 
-# ---------------------------------------------------------------------------
-# Lightweight config shim
-# ---------------------------------------------------------------------------
-
-def _build_config_shim(rc: RunConfig):
-    """Create a minimal config object compatible with LocalExecutor."""
-
-    class _DockerCfg:
-        command_timeout = 300
-
-    class _ExecutorCfg:
-        pass
-
-    class _WorkspaceCfg:
-        base_dir = "/tmp/saber-runs"
-        default_target = rc.target
-
-    class _Cfg:
-        docker = _DockerCfg()
-        executor = _ExecutorCfg()
-        workspace = _WorkspaceCfg()
-
-    return _Cfg()

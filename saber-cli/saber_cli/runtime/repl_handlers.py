@@ -67,6 +67,39 @@ async def handle_repl_meta_line(
         emit(f"Phase: {session.current_phase.value}")
         emit(f"Iteration: {session.iteration}")
         emit(f"Findings: {len(session.findings)}")
+
+        usage = session.metadata.get("token_usage") if isinstance(session.metadata, dict) else None
+        if isinstance(usage, dict):
+            total = int(usage.get("total_tokens", 0) or 0)
+            calls = int(usage.get("calls", 0) or 0)
+            emit(f"Tokens: {total} ({calls} AI calls)")
+
+            provider_stats = usage.get("by_provider")
+            if isinstance(provider_stats, dict) and provider_stats:
+                top = sorted(
+                    provider_stats.items(),
+                    key=lambda kv: int((kv[1] or {}).get("tokens", 0)),
+                    reverse=True,
+                )[:3]
+                summary = ", ".join(
+                    f"{name}:{int((stats or {}).get('tokens', 0))}" for name, stats in top
+                )
+                if summary:
+                    emit(f"Token providers: {summary}")
+
+        cognition = session.metadata.get("cognition") if isinstance(session.metadata, dict) else None
+        if isinstance(cognition, dict):
+            for key, label in (
+                ("plan", "Plan"),
+                ("deep_think", "DeepThink"),
+                ("research", "Research"),
+            ):
+                slot = cognition.get(key)
+                if not isinstance(slot, dict):
+                    continue
+                text = " ".join(str(slot.get("text", "")).split())
+                if text:
+                    emit(f"{label}: {text[:180]}")
         return ReplMetaResult(handled=True)
 
     if cmd_lower.startswith("spawn "):

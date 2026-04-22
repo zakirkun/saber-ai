@@ -1,0 +1,1 @@
+"""Vendored hackingtool metadata snapshot."""

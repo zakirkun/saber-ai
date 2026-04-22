@@ -59,3 +59,7 @@ docker/data/
 *.log
 
 # SABER runtime config (stored in ~/.saber/, not in repo)
+
+AGENTS.md
+.saber/
+.claude/

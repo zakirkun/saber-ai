@@ -7,13 +7,19 @@ from __future__ import annotations
 
 import time
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 import structlog
 
+from saber.agent.models_v2 import TaskPriority
+
 if TYPE_CHECKING:
-    from saber.agent.workflow_engine import SharedContext, TaskDeduplicator
-    from saber.agent.agent_v2 import TaskPriority  # Assuming Priority enum exists
+    from saber.agent.models_v2 import SharedContext
+
+
+class DedupProtocol(Protocol):
+    def is_duplicate(self, name: str, target: str, tool: str) -> bool:
+        ...
 
 logger = structlog.get_logger()
 
@@ -52,7 +58,7 @@ SIGNAL_WEIGHTS = {
 def collect_signals(endpoint: str, context: SharedContext) -> set[PpmapSignal]:
     """Passively collect signals from existing context without running new tools."""
     signals = set()
-    
+
     # === Source 1: Tech Stack ===
     tech_lower = {t.lower() for t in context.tech_stack}
     tech_map = {
@@ -69,46 +75,46 @@ def collect_signals(endpoint: str, context: SharedContext) -> set[PpmapSignal]:
     for keyword, signal in tech_map.items():
         if any(keyword in t for t in tech_lower):
             signals.add(signal)
-            
+
     # === Source 2: URL Structure ===
     if "[" in endpoint and "]" in endpoint:
         signals.add(PpmapSignal.BRACKET_PARAMS)
-        
+
     if "/api/" in endpoint.lower() or "/graphql" in endpoint.lower():
         signals.add(PpmapSignal.API_ENDPOINT)
-        
+
     # === Source 3: HTTP Metadata ===
     endpoint_meta = context.tech_stack.get(f"meta:{endpoint}", {})
     if isinstance(endpoint_meta, dict):
         content_type = endpoint_meta.get("content_type", "")
         if "application/json" in content_type.lower():
             signals.add(PpmapSignal.CONTENT_TYPE_JSON)
-            
+
         method = endpoint_meta.get("method", "GET")
         if method.upper() in ("POST", "PUT", "PATCH"):
             signals.add(PpmapSignal.POST_METHOD)
-            
+
     # === Source 4: JS File Presence ===
     if any(ep.endswith(".js") for ep in context.endpoints):
         signals.add(PpmapSignal.JS_FILE_DETECTED)
-        
+
     return signals
 
 
 class PpmapEnforcementGate:
     """Deterministic gate for executing ppmap."""
-    
+
     THRESHOLD = 40
-    
-    def __init__(self, dedup: TaskDeduplicator, audit_log: list[dict[str, Any]]):
+
+    def __init__(self, dedup: DedupProtocol, audit_log: list[dict[str, Any]]):
         self.dedup = dedup
         self.audit_log = audit_log
-        
+
     def evaluate(self, endpoint: str, context: SharedContext) -> dict[str, Any] | None:
         """Returns task config if ppmap MUST run, else None."""
         signals = collect_signals(endpoint, context)
         score = sum(SIGNAL_WEIGHTS[s] for s in signals)
-        
+
         # Anti-noise: explicit skip conditions
         if self._should_skip(endpoint, context):
             self.audit_log.append({
@@ -116,21 +122,21 @@ class PpmapEnforcementGate:
                 "reason": "anti_noise_filter", "score": score,
             })
             return None
-            
+
         if score < self.THRESHOLD:
             self.audit_log.append({
                 "action": "BELOW_THRESHOLD", "endpoint": endpoint,
                 "score": score, "signals": [s.value for s in signals],
             })
             return None
-            
+
         # Deduplication check
-        if self.dedup.is_duplicate("ppmap", endpoint):
+        if self.dedup.is_duplicate("ppmap_enforced", endpoint, "ppmap"):
             self.audit_log.append({
                 "action": "DEDUP_SKIP", "endpoint": endpoint,
             })
             return None
-            
+
         # ENFORCE: ppmap MUST execute
         self.audit_log.append({
             "action": "ENFORCE",
@@ -138,11 +144,7 @@ class PpmapEnforcementGate:
             "score": score,
             "signals": [s.value for s in signals],
         })
-        
-        # Import TaskPriority here to avoid circular imports if necessary,
-        # but relying on string if importing is tricky
-        from saber.agent.agent_v2 import TaskPriority
-        
+
         return {
             "name": f"ppmap_enforced_{hash(endpoint) % 10000}",
             "target": endpoint,
@@ -160,24 +162,24 @@ class PpmapEnforcementGate:
         static_ext = (".css", ".png", ".jpg", ".gif", ".ico", ".svg", ".woff", ".ttf", ".pdf")
         if any(endpoint.lower().endswith(ext) for ext in static_ext):
             return True
-            
+
         non_js = {"php", "asp.net", "java", "go", "ruby", "django", "flask", "laravel"}
         tech_lower = {t.lower() for t in context.tech_stack}
         is_non_js = any(t in tech_lower for t in non_js)
         has_js_client = any(t in tech_lower for t in ("jquery", "react", "vue", "angular"))
-        
+
         if is_non_js and not has_js_client:
             return True
-            
+
         return False
 
 
 class PpmapExecutionVerifier:
     """Confirms ppmap was actually executed and results were stored."""
-    
+
     def __init__(self) -> None:
         self.ledger: list[dict[str, Any]] = []
-        
+
     def on_task_created(self, task_id: str, endpoint: str, score: int) -> None:
         self.ledger.append({
             "phase": "CREATED", "task_id": task_id,
@@ -185,7 +187,7 @@ class PpmapExecutionVerifier:
             "timestamp": time.time(),
         })
         logger.info("ppmap_task_created", task_id=task_id, endpoint=endpoint, score=score)
-        
+
     def on_task_executed(self, task_id: str, exit_code: int, output_len: int) -> None:
         self.ledger.append({
             "phase": "EXECUTED", "task_id": task_id,
@@ -193,7 +195,7 @@ class PpmapExecutionVerifier:
             "timestamp": time.time(),
         })
         logger.info("ppmap_task_executed", task_id=task_id, exit_code=exit_code)
-        
+
     def on_finding_stored(self, task_id: str, finding_id: str, severity: str) -> None:
         self.ledger.append({
             "phase": "FINDING_STORED", "task_id": task_id,
@@ -201,17 +203,17 @@ class PpmapExecutionVerifier:
             "timestamp": time.time(),
         })
         logger.info("ppmap_finding_stored", task_id=task_id, finding_id=finding_id)
-        
+
     def generate_report(self) -> dict[str, Any]:
         """Generate integrity report for ppmap execution."""
         created = [e for e in self.ledger if e["phase"] == "CREATED"]
         executed = [e for e in self.ledger if e["phase"] == "EXECUTED"]
         findings = [e for e in self.ledger if e["phase"] == "FINDING_STORED"]
-        
+
         created_ids = {e["task_id"] for e in created}
         executed_ids = {e["task_id"] for e in executed}
         missed = created_ids - executed_ids
-        
+
         return {
             "total_enforced": len(created),
             "total_executed": len(executed),

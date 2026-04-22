@@ -212,6 +212,41 @@ def config_wizard(
             "Allow destructive actions (use with care)?",
             default=config.agent.allow_destructive,
         )
+        config.agent.deep_think_enabled = Confirm.ask(
+            "Enable deep-thinking in RECON/ANALYZE?",
+            default=config.agent.deep_think_enabled,
+        )
+        if config.agent.deep_think_enabled:
+            config.agent.deep_think_interval = max(
+                1,
+                IntPrompt.ask(
+                    "Deep-thinking interval (iterations)",
+                    default=config.agent.deep_think_interval,
+                ),
+            )
+
+        config.agent.research_enabled = Confirm.ask(
+            "Enable SearXNG research in RECON/ANALYZE?",
+            default=config.agent.research_enabled,
+        )
+        if config.agent.research_enabled:
+            config.agent.research_interval = max(
+                1,
+                IntPrompt.ask(
+                    "Research interval (iterations)",
+                    default=config.agent.research_interval,
+                ),
+            )
+            config.agent.research_top_k = max(
+                1,
+                min(
+                    10,
+                    IntPrompt.ask(
+                        "Research top results (1-10)",
+                        default=config.agent.research_top_k,
+                    ),
+                ),
+            )
 
         console.print("\n[bold]6. Knowledge & prompts[/bold]")
         config.knowledge.enabled = Confirm.ask(
@@ -254,6 +289,13 @@ def config_wizard(
     if not quick:
         table.add_row("workspace.base_dir", config.workspace.base_dir)
         table.add_row("agent.max_iterations", str(config.agent.max_iterations))
+        table.add_row("agent.deep_think_enabled", str(config.agent.deep_think_enabled))
+        if config.agent.deep_think_enabled:
+            table.add_row("agent.deep_think_interval", str(config.agent.deep_think_interval))
+        table.add_row("agent.research_enabled", str(config.agent.research_enabled))
+        if config.agent.research_enabled:
+            table.add_row("agent.research_interval", str(config.agent.research_interval))
+            table.add_row("agent.research_top_k", str(config.agent.research_top_k))
         table.add_row("knowledge.enabled", str(config.knowledge.enabled))
     console.print(table)
 

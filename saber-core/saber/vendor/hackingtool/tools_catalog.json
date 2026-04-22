@@ -1,0 +1,3305 @@
+{
+  "source": "https://github.com/Z4nzu/hackingtool",
+  "generated_at": "2026-04-22T06:32:58.645693+00:00",
+  "tool_count": 119,
+  "tools": [
+    {
+      "name": "amass",
+      "display_name": "Amass (Attack Surface Mapping)",
+      "class_name": "Amass",
+      "description": "In-depth subdomain enumeration and attack surface mapping.\nUsage: amass enum -d example.com",
+      "command": "amass",
+      "install_commands": [
+        "go install -v github.com/owasp-amass/amass/v4/...@master"
+      ],
+      "run_commands": [
+        "amass -h"
+      ],
+      "project_url": "https://github.com/owasp-amass/amass",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "andro_guard",
+      "display_name": "Androguard",
+      "class_name": "AndroGuard",
+      "description": "Androguard is a Reverse engineering, Malware and goodware analysis of Android applications and more",
+      "command": "andro_guard",
+      "install_commands": [
+        "sudo pip3 install -U androguard"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/androguard/androguard",
+      "category": "Reverse engineering tools",
+      "source": "hackingtool",
+      "source_file": "tools/reverse_engineering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "anonsurf",
+      "display_name": "Anonymously Surf",
+      "class_name": "AnonymouslySurf",
+      "description": "It automatically overwrites the RAM when the system shuts down\nand also changes your IP address.",
+      "command": "anonsurf",
+      "install_commands": [
+        "git clone https://github.com/Und3rf10w/kali-anonsurf.git",
+        "cd kali-anonsurf && sudo ./installer.sh"
+      ],
+      "run_commands": [
+        "sudo anonsurf start"
+      ],
+      "project_url": "https://github.com/Und3rf10w/kali-anonsurf",
+      "category": "Anonymously Hiding Tools",
+      "source": "hackingtool",
+      "source_file": "tools/anonsurf.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "apk2_gold",
+      "display_name": "Apk2Gold",
+      "class_name": "Apk2Gold",
+      "description": "Apk2Gold is a CLI tool for decompiling Android apps to Java",
+      "command": "apk2_gold",
+      "install_commands": [
+        "git clone https://github.com/lxdvs/apk2gold.git",
+        "cd apk2gold;sudo bash make.sh"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/lxdvs/apk2gold",
+      "category": "Reverse engineering tools",
+      "source": "hackingtool",
+      "source_file": "tools/reverse_engineering.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "arjun",
+      "display_name": "Arjun (HTTP Parameter Discovery)",
+      "class_name": "Arjun",
+      "description": "HTTP parameter discovery suite that finds hidden GET/POST parameters.",
+      "command": "arjun",
+      "install_commands": [
+        "pip install --user arjun"
+      ],
+      "run_commands": [
+        "arjun --help"
+      ],
+      "project_url": "https://github.com/s0md3v/Arjun",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "asyncrone",
+      "display_name": "Asyncrone | Multifunction SYN Flood DDoS Weapon",
+      "class_name": "Asyncrone",
+      "description": "aSYNcrone is a C language based, multifunction SYN Flood DDoS Weapon.\nDisable the destination system by sending SYN packets intensively.",
+      "command": "asyncrone",
+      "install_commands": [
+        "git clone https://github.com/fatih4842/aSYNcrone.git",
+        "cd aSYNcrone && sudo gcc aSYNcrone.c -o aSYNcrone -lpthread"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/fatihsnsy/aSYNcrone",
+      "category": "DDOS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/ddos.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "autopsy",
+      "display_name": "Autopsy",
+      "class_name": "Autopsy",
+      "description": "Autopsy is a platform that is used by Cyber Investigators.\n[!] Works in any OS\n[!] Recover Deleted Files from any OS & Media \n[!] Extract Image Metadata",
+      "command": "autopsy",
+      "install_commands": [],
+      "run_commands": [
+        "sudo autopsy"
+      ],
+      "project_url": "",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "bash",
+      "display_name": "The FatRat",
+      "class_name": "TheFatRat",
+      "description": "TheFatRat provides an easy way to create backdoors and payloads which can bypass most anti-virus.",
+      "command": "bash",
+      "install_commands": [
+        "git clone https://github.com/Screetsec/TheFatRat.git",
+        "cd TheFatRat && chmod +x setup.sh",
+        "git clone https://github.com/Screetsec/Brutal.git",
+        "cd Brutal && chmod +x Brutal.sh",
+        "git clone https://github.com/g0tmi1k/msfpc.git",
+        "cd msfpc && chmod +x msfpc.sh",
+        "git clone https://github.com/CodingRanjith/autophisher.git",
+        "git clone https://github.com/Ignitetch/AdvPhishing.git",
+        "cd AdvPhishing && chmod +x Linux-Setup.sh && bash Linux-Setup.sh",
+        "git clone https://github.com/Viralmaniar/I-See-You.git",
+        "cd I-See-You && sudo chmod u+x ISeeYou.sh",
+        "git clone https://github.com/hangetzzu/saycheese",
+        "git clone https://github.com/cryptedwolf/ohmyqr.git && sudo apt -y install scrot",
+        "git clone https://github.com/thelinuxchoice/blackeye",
+        "git clone https://github.com/An0nUD4Y/shellphish.git",
+        "git clone https://github.com/TridevReddy/Thanos.git",
+        "cd Thanos && chmod +x Thanos.sh",
+        "git clone https://github.com/jaykali/maskphish.git",
+        "git clone https://github.com/Screetsec/Vegile.git",
+        "cd Vegile && sudo chmod +x Vegile",
+        "git clone https://github.com/FluxionNetwork/fluxion.git",
+        "cd fluxion && chmod +x fluxion.sh",
+        "git clone https://github.com/Z4nzu/fakeap.git",
+        "git clone https://github.com/Z4nzu/fastssh.git && cd fastssh && chmod +x fastssh.sh",
+        "sudo apt-get install -y sshpass netcat",
+        "git clone https://github.com/v1s1t0r1sh3r3/airgeddon.git"
+      ],
+      "run_commands": [
+        "cd TheFatRat && sudo bash setup.sh",
+        "cd Brutal && sudo bash Brutal.sh",
+        "cd msfpc && sudo bash msfpc.sh -h -v",
+        "cd autophisher && sudo bash autophisher.sh",
+        "cd AdvPhishing && sudo bash AdvPhishing.sh",
+        "cd I-See-You && sudo bash ISeeYou.sh",
+        "cd saycheese && sudo bash saycheese.sh",
+        "cd ohmyqr && sudo bash ohmyqr.sh",
+        "cd blackeye && sudo bash blackeye.sh",
+        "cd shellphish && sudo bash shellphish.sh",
+        "cd Thanos && sudo bash Thanos.sh",
+        "cd maskphish && sudo bash maskphish.sh",
+        "cd Vegile && sudo bash Vegile",
+        "cd fluxion && sudo bash fluxion.sh -i",
+        "cd fakeap && sudo bash fakeap.sh",
+        "cd fastssh && sudo bash fastssh.sh --scan",
+        "cd airgeddon && sudo bash airgeddon.sh"
+      ],
+      "project_url": "https://github.com/Screetsec/TheFatRat",
+      "category": "Payload creation tools",
+      "source": "hackingtool",
+      "source_file": "tools/payload_creator.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "bettercap",
+      "display_name": "Bettercap (Network/WiFi/BLE MITM)",
+      "class_name": "Bettercap",
+      "description": "Swiss army knife for WiFi, BLE, HID, and Ethernet network recon and MITM attacks.",
+      "command": "bettercap",
+      "install_commands": [
+        "sudo apt-get install -y bettercap"
+      ],
+      "run_commands": [
+        "sudo bettercap --help"
+      ],
+      "project_url": "https://github.com/bettercap/bettercap",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "binwalk",
+      "display_name": "Binwalk (Firmware Analysis)",
+      "class_name": "Binwalk",
+      "description": "Analyze, reverse engineer, and extract firmware images.\nUsage: binwalk -e firmware.bin",
+      "command": "binwalk",
+      "install_commands": [
+        "pip install --user binwalk"
+      ],
+      "run_commands": [
+        "binwalk --help"
+      ],
+      "project_url": "https://github.com/ReFirmLabs/binwalk",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "blazy",
+      "display_name": "Blazy(Also Find ClickJacking)",
+      "class_name": "Blazy",
+      "description": "Blazy is a modern login page bruteforcer",
+      "command": "blazy",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "https://github.com/UltimateHackers/Blazy",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": true,
+      "archived_reason": "Python 2 only (pip2.7/python2.7). Repo archived/unmaintained."
+    },
+    {
+      "name": "blisqy",
+      "display_name": "Blisqy - Exploit Time-based blind-SQL injection",
+      "class_name": "Blisqy",
+      "description": "Blisqy helps web security researchers find time-based blind SQL injections on HTTP headers and exploit them.",
+      "command": "blisqy",
+      "install_commands": [
+        "git clone https://github.com/JohnTroony/Blisqy.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/JohnTroony/Blisqy",
+      "category": "SQL Injection Tools",
+      "source": "hackingtool",
+      "source_file": "tools/sql_injection.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "bloodhound_python",
+      "display_name": "BloodHound (AD Attack Paths)",
+      "class_name": "BloodHound",
+      "description": "Uses graph theory to reveal hidden attack paths in Active Directory/Azure environments.",
+      "command": "bloodhound-python",
+      "install_commands": [
+        "pip install --user bloodhound",
+        "sudo apt-get install -y neo4j"
+      ],
+      "run_commands": [
+        "bloodhound-python --help"
+      ],
+      "project_url": "https://github.com/BloodHoundAD/BloodHound",
+      "category": "Active Directory Tools",
+      "source": "hackingtool",
+      "source_file": "tools/active_directory.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "breacher",
+      "display_name": "Breacher",
+      "class_name": "Breacher",
+      "description": "An advanced multithreaded admin panel finder written in python.",
+      "command": "breacher",
+      "install_commands": [
+        "git clone https://github.com/s0md3v/Breacher.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/s0md3v/Breacher",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "bulk_extractor",
+      "display_name": "Bulk extractor",
+      "class_name": "BulkExtractor",
+      "description": "Extract useful information without parsing the file system",
+      "command": "bulk_extractor",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "https://github.com/simsong/bulk_extractor",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "caido",
+      "display_name": "Caido (Web Security Auditing)",
+      "class_name": "Caido",
+      "description": "Lightweight, modern web security auditing toolkit \u2014 Burp Suite alternative written in Rust.",
+      "command": "caido",
+      "install_commands": [
+        "curl -sSL https://caido.download/releases/latest/caido-cli-linux-x86_64.tar.gz | sudo tar xz -C /usr/local/bin"
+      ],
+      "run_commands": [
+        "caido --help"
+      ],
+      "project_url": "https://github.com/caido/caido",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "certipy",
+      "display_name": "Certipy (AD Certificate Abuse)",
+      "class_name": "Certipy",
+      "description": "Active Directory Certificate Services enumeration and abuse tool.",
+      "command": "certipy",
+      "install_commands": [
+        "pip install --user certipy-ad"
+      ],
+      "run_commands": [
+        "certipy --help"
+      ],
+      "project_url": "https://github.com/ly4k/Certipy",
+      "category": "Active Directory Tools",
+      "source": "hackingtool",
+      "source_file": "tools/active_directory.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "chisel",
+      "display_name": "Chisel (HTTP Tunnel)",
+      "class_name": "ChiselTunnel",
+      "description": "Fast TCP/UDP tunnel over HTTP, secured via SSH \u2014 pivoting and port forwarding.",
+      "command": "chisel",
+      "install_commands": [
+        "go install github.com/jpillora/chisel@latest"
+      ],
+      "run_commands": [
+        "chisel --help"
+      ],
+      "project_url": "https://github.com/jpillora/chisel",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "d_do_s_tool",
+      "display_name": "DDoS",
+      "class_name": "DDoSTool",
+      "description": "Best DDoS Attack Script With 36 Plus Methods. DDoS attacks for SECURITY TESTING PURPOSES ONLY!",
+      "command": "d_do_s_tool",
+      "install_commands": [
+        "git clone https://github.com/the-deepnet/ddos.git",
+        "cd ddos && sudo pip3 install -r requirements.txt"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/the-deepnet/ddos",
+      "category": "DDOS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/ddos.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "dirb",
+      "display_name": "Dirb",
+      "class_name": "Dirb",
+      "description": "DIRB is a Web Content Scanner. It looks for existing (and/or hidden) Web Objects.\nIt basically works by launching a dictionary based attack against \n a web server and analyzing the response.",
+      "command": "dirb",
+      "install_commands": [
+        "git clone https://gitlab.com/kalilinux/packages/dirb.git",
+        "cd dirb;sudo bash configure;make"
+      ],
+      "run_commands": [],
+      "project_url": "https://gitlab.com/kalilinux/packages/dirb",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "dirsearch",
+      "display_name": "Dirsearch (Web Path Discovery)",
+      "class_name": "Dirsearch",
+      "description": "Web path brute-forcing tool for discovering directories and files on web servers.",
+      "command": "dirsearch",
+      "install_commands": [
+        "pip install --user dirsearch"
+      ],
+      "run_commands": [
+        "dirsearch --help"
+      ],
+      "project_url": "https://github.com/maurosoria/dirsearch",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "dnstwist",
+      "display_name": "dnstwist",
+      "class_name": "Dnstwist",
+      "description": "Domain name permutation engine for detecting typosquatting, phishing and brand impersonation",
+      "command": "dnstwist",
+      "install_commands": [
+        "pip3 install --user dnstwist"
+      ],
+      "run_commands": [
+        "dnstwist --help"
+      ],
+      "project_url": "https://github.com/elceef/dnstwist",
+      "category": "Phishing attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/phishing_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "dracnmap_v2_2_sh",
+      "display_name": "Dracnmap",
+      "class_name": "Dracnmap",
+      "description": "Dracnmap is an open source program which is using to \nexploit the network and gathering information with nmap help.",
+      "command": "./dracnmap-v2.2.sh",
+      "install_commands": [
+        "git clone https://github.com/Screetsec/Dracnmap.git",
+        "cd Dracnmap && chmod +x dracnmap-v2.2-dracOs.sh  dracnmap-v2.2.sh"
+      ],
+      "run_commands": [
+        "cd Dracnmap;sudo ./dracnmap-v2.2.sh"
+      ],
+      "project_url": "https://github.com/Screetsec/Dracnmap",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "evil_winrm",
+      "display_name": "Evil-WinRM (Windows Remote Shell)",
+      "class_name": "EvilWinRM",
+      "description": "Ultimate WinRM shell for hacking/pentesting Windows machines.",
+      "command": "evil-winrm",
+      "install_commands": [
+        "gem install evil-winrm"
+      ],
+      "run_commands": [
+        "evil-winrm --help"
+      ],
+      "project_url": "https://github.com/Hackplayers/evil-winrm",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": true,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "evilginx",
+      "display_name": "Evilginx3",
+      "class_name": "Evilginx3",
+      "description": "evilginx is a man-in-the-middle attack framework used for phishing login credentials\nalong with session cookies, bypassing 2-factor authentication.\nRequires Go >= 1.18 installed.",
+      "command": "evilginx",
+      "install_commands": [
+        "sudo apt-get install -y git make golang-go",
+        "go install github.com/kgretzky/evilginx/v3@latest"
+      ],
+      "run_commands": [
+        "evilginx"
+      ],
+      "project_url": "https://github.com/kgretzky/evilginx2",
+      "category": "Phishing attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/phishing_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "explo",
+      "display_name": "Explo",
+      "class_name": "Explo",
+      "description": "Explo is a simple tool to describe web security issues in human and machine readable format. Usage: explo [--verbose|-v] testcase.yaml | explo [--verbose|-v] examples/*.yaml",
+      "command": "explo",
+      "install_commands": [
+        "git clone https://github.com/dtag-dev-sec/explo.git",
+        "cd explo && pip install --user ."
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/dtag-dev-sec/explo",
+      "category": "SQL Injection Tools",
+      "source": "hackingtool",
+      "source_file": "tools/sql_injection.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "feroxbuster",
+      "display_name": "Feroxbuster (Directory Brute Force)",
+      "class_name": "Feroxbuster",
+      "description": "Fast, recursive content discovery tool written in Rust.\nUsage: feroxbuster -u https://example.com -w wordlist.txt",
+      "command": "feroxbuster",
+      "install_commands": [
+        "curl -sL https://raw.githubusercontent.com/epi052/feroxbuster/main/install-nix.sh | sudo bash -s /usr/local/bin"
+      ],
+      "run_commands": [
+        "feroxbuster -h"
+      ],
+      "project_url": "https://github.com/epi052/feroxbuster",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "ffuf",
+      "display_name": "ffuf (Web Fuzzer)",
+      "class_name": "Ffuf",
+      "description": "Fast web fuzzer \u2014 content discovery, parameter fuzzing, vhost discovery.\nUsage: ffuf -w wordlist.txt -u https://example.com/FUZZ",
+      "command": "ffuf",
+      "install_commands": [
+        "go install -v github.com/ffuf/ffuf/v2@latest"
+      ],
+      "run_commands": [
+        "ffuf -h"
+      ],
+      "project_url": "https://github.com/ffuf/ffuf",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "frida",
+      "display_name": "Frida (Dynamic Instrumentation)",
+      "class_name": "Frida",
+      "description": "Dynamic instrumentation toolkit for runtime hooking on Android, iOS, Windows, macOS, Linux.",
+      "command": "frida",
+      "install_commands": [
+        "pip install --user frida-tools"
+      ],
+      "run_commands": [
+        "frida --help"
+      ],
+      "project_url": "https://github.com/frida/frida",
+      "category": "Mobile Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/mobile_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "ghidra",
+      "display_name": "Ghidra (NSA Reverse Engineering)",
+      "class_name": "Ghidra",
+      "description": "NSA's software reverse engineering framework \u2014 disassembly, decompilation, scripting.",
+      "command": "ghidra",
+      "install_commands": [
+        "sudo apt-get install -y ghidra || echo 'Download from https://ghidra-sre.org/'"
+      ],
+      "run_commands": [
+        "ghidra --help || echo 'Run: ghidraRun'"
+      ],
+      "project_url": "https://github.com/NationalSecurityAgency/ghidra",
+      "category": "Reverse engineering tools",
+      "source": "hackingtool",
+      "source_file": "tools/reverse_engineering.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": true,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "gitleaks",
+      "display_name": "Gitleaks (Git Secret Scanner)",
+      "class_name": "Gitleaks",
+      "description": "Fast secret scanner for git repos \u2014 detects hardcoded passwords, API keys, tokens.",
+      "command": "gitleaks",
+      "install_commands": [
+        "go install github.com/gitleaks/gitleaks/v8@latest"
+      ],
+      "run_commands": [
+        "gitleaks --help"
+      ],
+      "project_url": "https://github.com/gitleaks/gitleaks",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "go_bin_dalfox",
+      "display_name": "DalFox (Finder of XSS)",
+      "class_name": "Dalfox",
+      "description": "XSS Scanning and Parameter Analysis tool.",
+      "command": "~/go/bin/dalfox",
+      "install_commands": [
+        "sudo apt-get install -y golang",
+        "go install github.com/hahwul/dalfox/v2@latest"
+      ],
+      "run_commands": [
+        "~/go/bin/dalfox --help"
+      ],
+      "project_url": "https://github.com/hahwul/dalfox",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "gobuster",
+      "display_name": "Gobuster (Dir/DNS/Vhost Brute Force)",
+      "class_name": "Gobuster",
+      "description": "Directory/file, DNS, and vhost brute-forcing tool written in Go.",
+      "command": "gobuster",
+      "install_commands": [
+        "go install github.com/OJ/gobuster/v3@latest"
+      ],
+      "run_commands": [
+        "gobuster --help"
+      ],
+      "project_url": "https://github.com/OJ/gobuster",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "golden_eye",
+      "display_name": "GoldenEye",
+      "class_name": "GoldenEye",
+      "description": "GoldenEye is a python3 app for SECURITY TESTING PURPOSES ONLY!\nGoldenEye is a HTTP DoS Test Tool.\nUsage: ./goldeneye.py <url> [OPTIONS]",
+      "command": "golden_eye",
+      "install_commands": [
+        "git clone https://github.com/jseidl/GoldenEye.git",
+        "chmod -R 755 GoldenEye"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/jseidl/GoldenEye",
+      "category": "DDOS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/ddos.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "guymager",
+      "display_name": "Disk Clone and ISO Image Acquire",
+      "class_name": "Guymager",
+      "description": "Guymager is a free forensic imager for media acquisition.",
+      "command": "guymager",
+      "install_commands": [
+        "sudo apt install guymager"
+      ],
+      "run_commands": [
+        "sudo guymager"
+      ],
+      "project_url": "https://guymager.sourceforge.io/",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "haiti",
+      "display_name": "haiti (Hash Type Identifier)",
+      "class_name": "Haiti",
+      "description": "Identify hash types \u2014 supports 300+ algorithms.\nUsage: haiti <hash>",
+      "command": "haiti",
+      "install_commands": [
+        "gem install haiti-hash"
+      ],
+      "run_commands": [
+        "haiti --help"
+      ],
+      "project_url": "https://github.com/noraj/haiti",
+      "category": "Wordlist Generator",
+      "source": "hackingtool",
+      "source_file": "tools/wordlist_generator.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": true,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "hashcat",
+      "display_name": "Hashcat (Password Cracker)",
+      "class_name": "Hashcat",
+      "description": "World's fastest GPU/CPU password recovery tool \u2014 supports 300+ hash types.\nUsage: hashcat -m 0 -a 0 hashes.txt wordlist.txt",
+      "command": "hashcat",
+      "install_commands": [
+        "sudo apt-get install -y hashcat"
+      ],
+      "run_commands": [
+        "hashcat --help"
+      ],
+      "project_url": "https://github.com/hashcat/hashcat",
+      "category": "Wordlist Generator",
+      "source": "hackingtool",
+      "source_file": "tools/wordlist_generator.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "hat_cloud",
+      "display_name": "HatCloud(Bypass CloudFlare for IP)",
+      "class_name": "HatCloud",
+      "description": "HatCloud build in Ruby. It makes bypass in CloudFlare for discover real IP.",
+      "command": "hat_cloud",
+      "install_commands": [
+        "git clone https://github.com/HatBashBR/HatCloud.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/HatBashBR/HatCloud",
+      "category": "Other tools",
+      "source": "hackingtool",
+      "source_file": "tools/other_tools.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "havoc",
+      "display_name": "Havoc (C2 Framework)",
+      "class_name": "Havoc",
+      "description": "Modern post-exploitation C2 framework with EDR evasion. Cobalt Strike alternative.",
+      "command": "./havoc",
+      "install_commands": [
+        "git clone https://github.com/HavocFramework/Havoc.git",
+        "cd Havoc && make"
+      ],
+      "run_commands": [
+        "cd Havoc && ./havoc --help"
+      ],
+      "project_url": "https://github.com/HavocFramework/Havoc",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "hcxdumptool",
+      "display_name": "hcxdumptool (PMKID Capture)",
+      "class_name": "Hcxdumptool",
+      "description": "Capture packets and PMKID hashes from WLAN devices.\nUsage: hcxdumptool -i <iface> -o capture.pcapng --enable_status=1",
+      "command": "hcxdumptool",
+      "install_commands": [
+        "git clone https://github.com/ZerBea/hcxdumptool.git",
+        "cd hcxdumptool && make && sudo make install"
+      ],
+      "run_commands": [
+        "hcxdumptool --help"
+      ],
+      "project_url": "https://github.com/ZerBea/hcxdumptool",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "hcxpcapngtool",
+      "display_name": "hcxtools (PMKID/Hash Conversion)",
+      "class_name": "Hcxtools",
+      "description": "Convert captured WLAN packets to hashcat/JtR-compatible format.\nUsage: hcxpcapngtool -o hashes.txt capture.pcapng",
+      "command": "hcxpcapngtool",
+      "install_commands": [
+        "git clone https://github.com/ZerBea/hcxtools.git",
+        "cd hcxtools && make && sudo make install"
+      ],
+      "run_commands": [
+        "hcxpcapngtool --help"
+      ],
+      "project_url": "https://github.com/ZerBea/hcxtools",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "holehe",
+      "display_name": "Holehe (Email \u2192 Social Accounts)",
+      "class_name": "Holehe",
+      "description": "Check if an email address is registered on 120+ websites.\nUsage: holehe user@example.com",
+      "command": "holehe",
+      "install_commands": [
+        "pip install --user holehe"
+      ],
+      "run_commands": [
+        "holehe --help"
+      ],
+      "project_url": "https://github.com/megadose/holehe",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "host2_ip",
+      "display_name": "Host to IP",
+      "class_name": "Host2IP",
+      "description": "",
+      "command": "host2_ip",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "howmanypeoplearearound",
+      "display_name": "Howmanypeople",
+      "class_name": "Howmanypeople",
+      "description": "Count the number of people around you by monitoring wifi signals.\n[@] WIFI ADAPTER REQUIRED\n[*] It may be illegal to monitor networks for MAC addresses on networks you do not own.",
+      "command": "howmanypeoplearearound",
+      "install_commands": [
+        "sudo apt-get install -y tshark",
+        "sudo python3 -m pip install howmanypeoplearearound"
+      ],
+      "run_commands": [
+        "howmanypeoplearearound"
+      ],
+      "project_url": "",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "httpx",
+      "display_name": "httpx (HTTP Toolkit)",
+      "class_name": "Httpx",
+      "description": "Fast multi-purpose HTTP probing tool.\nUsage: httpx -l urls.txt -status-code -title -tech-detect",
+      "command": "httpx",
+      "install_commands": [
+        "go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest"
+      ],
+      "run_commands": [
+        "httpx -h"
+      ],
+      "project_url": "https://github.com/projectdiscovery/httpx",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "impacket_smbclient",
+      "display_name": "Impacket (Network Protocol Tools)",
+      "class_name": "Impacket",
+      "description": "Python classes for working with SMB, MSRPC, Kerberos, LDAP, and more.",
+      "command": "impacket-smbclient",
+      "install_commands": [
+        "pip install --user impacket"
+      ],
+      "run_commands": [
+        "impacket-smbclient --help"
+      ],
+      "project_url": "https://github.com/fortra/impacket",
+      "category": "Active Directory Tools",
+      "source": "hackingtool",
+      "source_file": "tools/active_directory.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "install_sh",
+      "display_name": "Whitespace",
+      "class_name": "Whitespace",
+      "description": "Use whitespace and unicode characters for steganography",
+      "command": "./install.sh",
+      "install_commands": [
+        "git clone https://github.com/beardog108/snow10.git",
+        "sudo chmod -R 755 snow10"
+      ],
+      "run_commands": [
+        "cd snow10 && ./install.sh"
+      ],
+      "project_url": "https://github.com/beardog108/snow10",
+      "category": "Steganography Tools",
+      "source": "hackingtool",
+      "source_file": "tools/steganography.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "is_it_down",
+      "display_name": "IsItDown (Check Website Down/Up)",
+      "class_name": "IsItDown",
+      "description": "Check Website Is Online or Not",
+      "command": "is_it_down",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "jadx",
+      "display_name": "JadX",
+      "class_name": "Jadx",
+      "description": "Jadx is Dex to Java decompiler.\n[*] decompile Dalvik bytecode to java classes from APK, dex, aar and zip files\n[*] decode AndroidManifest.xml and other resources from resources.arsc",
+      "command": "jadx",
+      "install_commands": [
+        "git clone https://github.com/skylot/jadx.git",
+        "java -version 2>&1 | grep -q 'version' && cd jadx && ./gradlew dist || echo '[ERROR] Java not found. Install: sudo apt install default-jdk'"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/skylot/jadx",
+      "category": "Reverse engineering tools",
+      "source": "hackingtool",
+      "source_file": "tools/reverse_engineering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": true,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "java",
+      "display_name": "Bluetooth Honeypot GUI Framework",
+      "class_name": "BluePot",
+      "description": "You need at least 1 bluetooth receiver.\nInstall libbluetooth-dev (Ubuntu) / bluez-libs-devel (Fedora) / bluez-devel (openSUSE).",
+      "command": "java",
+      "install_commands": [
+        "sudo wget https://raw.githubusercontent.com/andrewmichaelsmith/bluepot/master/bin/bluepot-0.2.tar.gz",
+        "sudo tar xfz bluepot-0.2.tar.gz && sudo rm bluepot-0.2.tar.gz"
+      ],
+      "run_commands": [
+        "cd bluepot && sudo java -jar bluepot.jar"
+      ],
+      "project_url": "https://github.com/andrewmichaelsmith/bluepot",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": true,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "john",
+      "display_name": "John the Ripper",
+      "class_name": "JohnTheRipper",
+      "description": "Open-source password security auditing and recovery tool.\nUsage: john --wordlist=wordlist.txt hashfile",
+      "command": "john",
+      "install_commands": [
+        "sudo apt-get install -y john"
+      ],
+      "run_commands": [
+        "john --help"
+      ],
+      "project_url": "https://github.com/openwall/john",
+      "category": "Wordlist Generator",
+      "source": "hackingtool",
+      "source_file": "tools/wordlist_generator.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "katana",
+      "display_name": "Katana (Web Crawler)",
+      "class_name": "Katana",
+      "description": "Next-generation crawling and spidering framework from ProjectDiscovery.\nUsage: katana -u https://example.com",
+      "command": "katana",
+      "install_commands": [
+        "go install -v github.com/projectdiscovery/katana/cmd/katana@latest"
+      ],
+      "run_commands": [
+        "katana -h"
+      ],
+      "project_url": "https://github.com/projectdiscovery/katana",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "kerbrute",
+      "display_name": "Kerbrute (Kerberos Brute Force)",
+      "class_name": "Kerbrute",
+      "description": "Kerberos pre-auth brute-forcer for username enumeration and password spraying.",
+      "command": "kerbrute",
+      "install_commands": [
+        "go install github.com/ropnop/kerbrute@latest"
+      ],
+      "run_commands": [
+        "kerbrute --help"
+      ],
+      "project_url": "https://github.com/ropnop/kerbrute",
+      "category": "Active Directory Tools",
+      "source": "hackingtool",
+      "source_file": "tools/active_directory.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "ligolo_ng",
+      "display_name": "Ligolo-ng (Tunneling/Pivoting)",
+      "class_name": "LigoloNg",
+      "description": "Advanced tunneling/pivoting tool using TUN interfaces \u2014 no SOCKS needed.",
+      "command": "ligolo-ng",
+      "install_commands": [
+        "go install github.com/nicocha30/ligolo-ng@latest"
+      ],
+      "run_commands": [
+        "ligolo-ng --help"
+      ],
+      "project_url": "https://github.com/nicocha30/ligolo-ng",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "linpeas_sh",
+      "display_name": "PEASS-ng \u2014 LinPEAS/WinPEAS (Priv Esc)",
+      "class_name": "PEASSng",
+      "description": "Privilege escalation enumeration scripts for Linux and Windows.",
+      "command": "./linpeas.sh",
+      "install_commands": [
+        "curl -sSL https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh -o linpeas.sh",
+        "chmod +x linpeas.sh"
+      ],
+      "run_commands": [
+        "./linpeas.sh --help"
+      ],
+      "project_url": "https://github.com/peass-ng/PEASS-ng",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "maigret",
+      "display_name": "Maigret (Username OSINT)",
+      "class_name": "Maigret",
+      "description": "Collect a dossier on a person by username across 3000+ sites.\nUsage: maigret <username>",
+      "command": "maigret",
+      "install_commands": [
+        "pip install --user maigret"
+      ],
+      "run_commands": [
+        "maigret --help"
+      ],
+      "project_url": "https://github.com/soxoj/maigret",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "masscan",
+      "display_name": "Masscan (Fast Port Scanner)",
+      "class_name": "Masscan",
+      "description": "Fastest internet port scanner \u2014 10 million packets/sec.\nUsage: masscan -p1-65535 <IP> --rate=1000",
+      "command": "masscan",
+      "install_commands": [
+        "sudo apt-get install -y masscan"
+      ],
+      "run_commands": [
+        "masscan --help"
+      ],
+      "project_url": "https://github.com/robertdavidgraham/masscan",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "mitmproxy",
+      "display_name": "mitmproxy (Intercepting Proxy)",
+      "class_name": "Mitmproxy",
+      "description": "Interactive TLS-capable intercepting HTTP proxy for pentesters and developers.",
+      "command": "mitmproxy",
+      "install_commands": [
+        "pip install --user mitmproxy"
+      ],
+      "run_commands": [
+        "mitmproxy --version"
+      ],
+      "project_url": "https://github.com/mitmproxy/mitmproxy",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "multitor",
+      "display_name": "Multitor",
+      "class_name": "Multitor",
+      "description": "How to stay in multi places at the same time.",
+      "command": "multitor",
+      "install_commands": [
+        "git clone https://github.com/trimstray/multitor.git",
+        "cd multitor && sudo bash setup.sh install"
+      ],
+      "run_commands": [
+        "multitor --init 2 --user debian-tor --socks-port 9000 --control-port 9900 --proxy privoxy --haproxy"
+      ],
+      "project_url": "https://github.com/trimstray/multitor",
+      "category": "Anonymously Hiding Tools",
+      "source": "hackingtool",
+      "source_file": "tools/anonsurf.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "mythic_cli",
+      "display_name": "Mythic (C2 Platform)",
+      "class_name": "Mythic",
+      "description": "Collaborative, multi-payload C2 platform designed for red team operations.",
+      "command": "./mythic-cli",
+      "install_commands": [
+        "git clone https://github.com/its-a-feature/Mythic.git",
+        "cd Mythic && sudo make"
+      ],
+      "run_commands": [
+        "cd Mythic && sudo ./mythic-cli start"
+      ],
+      "project_url": "https://github.com/its-a-feature/Mythic",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": true,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "nikto",
+      "display_name": "Nikto (Web Server Scanner)",
+      "class_name": "Nikto",
+      "description": "Scan web servers for dangerous files, outdated software, misconfigurations.\nUsage: nikto -h https://example.com",
+      "command": "nikto",
+      "install_commands": [
+        "sudo apt-get install -y nikto"
+      ],
+      "run_commands": [
+        "nikto -Help"
+      ],
+      "project_url": "https://github.com/sullo/nikto",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "nmap",
+      "display_name": "Network Map (nmap)",
+      "class_name": "NMAP",
+      "description": "Free and open source utility for network discovery and security auditing",
+      "command": "nmap",
+      "install_commands": [
+        "git clone https://github.com/nmap/nmap.git",
+        "sudo chmod -R 755 nmap && cd nmap && sudo ./configure && make && sudo make install"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/nmap/nmap",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "nuclei",
+      "display_name": "Nuclei (Vulnerability Scanner)",
+      "class_name": "Nuclei",
+      "description": "Fast, template-based vulnerability scanner used by 50k+ security teams.\nUsage: nuclei -u https://example.com",
+      "command": "nuclei",
+      "install_commands": [
+        "go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest",
+        "nuclei -update-templates"
+      ],
+      "run_commands": [
+        "nuclei -h"
+      ],
+      "project_url": "https://github.com/projectdiscovery/nuclei",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "nxc",
+      "display_name": "NetExec \u2014 nxc (Network Pentesting)",
+      "class_name": "NetExec",
+      "description": "Swiss army knife for pentesting Windows/AD networks. Successor to CrackMapExec.",
+      "command": "nxc",
+      "install_commands": [
+        "pip install --user netexec"
+      ],
+      "run_commands": [
+        "nxc --help"
+      ],
+      "project_url": "https://github.com/Pennyw0rth/NetExec",
+      "category": "Active Directory Tools",
+      "source": "hackingtool",
+      "source_file": "tools/active_directory.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "objection",
+      "display_name": "Objection (Mobile Runtime Exploration)",
+      "class_name": "Objection",
+      "description": "Runtime mobile exploration toolkit powered by Frida \u2014 no jailbreak/root required.",
+      "command": "objection",
+      "install_commands": [
+        "pip install --user objection"
+      ],
+      "run_commands": [
+        "objection --help"
+      ],
+      "project_url": "https://github.com/sensepost/objection",
+      "category": "Mobile Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/mobile_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "pacu",
+      "display_name": "Pacu (AWS Exploitation Framework)",
+      "class_name": "Pacu",
+      "description": "AWS exploitation framework for offensive security testing of AWS environments.",
+      "command": "pacu",
+      "install_commands": [
+        "pip install --user pacu"
+      ],
+      "run_commands": [
+        "pacu --help"
+      ],
+      "project_url": "https://github.com/RhinoSecurityLabs/pacu",
+      "category": "Cloud Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/cloud_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "php",
+      "display_name": "RED HAWK (All In One Scanning)",
+      "class_name": "RedHawk",
+      "description": "All in one tool for Information Gathering and Vulnerability Scanning.",
+      "command": "php",
+      "install_commands": [
+        "git clone https://github.com/Tuhinshubhra/RED_HAWK.git"
+      ],
+      "run_commands": [
+        "cd RED_HAWK;php rhawk.php"
+      ],
+      "project_url": "https://github.com/Tuhinshubhra/RED_HAWK",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "pixiewps",
+      "display_name": "pixiewps",
+      "class_name": "pixiewps",
+      "description": "Pixiewps is a tool written in C used to bruteforce offline the WPS pin\nexploiting the low or non-existing entropy of some Access Points (pixie dust attack).",
+      "command": "pixiewps",
+      "install_commands": [
+        "git clone https://github.com/wiire/pixiewps.git && apt-get -y install build-essential",
+        "cd pixiewps && make",
+        "cd pixiewps && sudo make install"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/wiire/pixiewps",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "port_scan",
+      "display_name": "Port scanning",
+      "class_name": "PortScan",
+      "description": "",
+      "command": "port_scan",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "port_scanner_ranger",
+      "display_name": "Port Scanner - rang3r",
+      "class_name": "PortScannerRanger",
+      "description": "rang3r is a python script which scans in multi thread\n all alive hosts within your range that you specify.",
+      "command": "port_scanner_ranger",
+      "install_commands": [
+        "git clone https://github.com/floriankunushevci/rang3r.git;pip install --user termcolor"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/floriankunushevci/rang3r",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "prowler",
+      "display_name": "Prowler (Cloud Security Scanner)",
+      "class_name": "Prowler",
+      "description": "Open-source security tool for AWS, Azure, GCP, and Kubernetes assessments.",
+      "command": "prowler",
+      "install_commands": [
+        "pip install --user prowler"
+      ],
+      "run_commands": [
+        "prowler --help"
+      ],
+      "project_url": "https://github.com/prowler-cloud/prowler",
+      "category": "Cloud Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/cloud_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "pspy",
+      "display_name": "pspy (Process Monitor \u2014 No Root)",
+      "class_name": "Pspy",
+      "description": "Monitor Linux processes without root \u2014 detects cron jobs, scheduled tasks, other users' commands.",
+      "command": "./pspy",
+      "install_commands": [
+        "curl -sSL https://github.com/DominicBreuker/pspy/releases/latest/download/pspy64 -o pspy",
+        "chmod +x pspy"
+      ],
+      "run_commands": [
+        "./pspy --help"
+      ],
+      "project_url": "https://github.com/DominicBreuker/pspy",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "pwncat_cs",
+      "display_name": "pwncat-cs (Reverse Shell Handler)",
+      "class_name": "PwncatCS",
+      "description": "Post-exploitation platform \u2014 manages reverse/bind shells with automation.\nHandles file upload/download, persistence, privilege escalation.\nUsage: pwncat-cs -lp 4444",
+      "command": "pwncat-cs",
+      "install_commands": [
+        "pip install --user pwncat-cs"
+      ],
+      "run_commands": [
+        "pwncat-cs --help"
+      ],
+      "project_url": "https://github.com/calebstewart/pwncat",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "pyshell",
+      "display_name": "Pyshell",
+      "class_name": "Pyshell",
+      "description": "Pyshell is a Rat Tool that can be able to download & upload files,\n Execute OS Command and more..",
+      "command": "./Pyshell",
+      "install_commands": [
+        "git clone https://github.com/knassar702/Pyshell.git;pip install --user pyscreenshot python-nmap requests"
+      ],
+      "run_commands": [
+        "cd Pyshell;./Pyshell"
+      ],
+      "project_url": "https://github.com/knassar702/pyshell",
+      "category": "Remote Administrator Tools (RAT)",
+      "source": "hackingtool",
+      "source_file": "tools/remote_administration.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "python",
+      "display_name": "ReconDog",
+      "class_name": "ReconDog",
+      "description": "ReconDog Information Gathering Suite",
+      "command": "python",
+      "install_commands": [
+        "git clone https://github.com/s0md3v/ReconDog.git",
+        "git clone https://github.com/leviathan-framework/leviathan.git",
+        "cd leviathan;pip install --user -r requirements.txt",
+        "git clone https://github.com/Viralmaniar/SMWYG-Show-Me-What-You-Got.git",
+        "cd SMWYG-Show-Me-What-You-Got && pip3 install -r requirements.txt"
+      ],
+      "run_commands": [
+        "cd ReconDog;sudo python dog",
+        "cd leviathan;python leviathan.py",
+        "cd SMWYG-Show-Me-What-You-Got && python SMWYG.py"
+      ],
+      "project_url": "https://github.com/s0md3v/ReconDog",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "python3",
+      "display_name": "Responder (LLMNR/NBT-NS Poisoner)",
+      "class_name": "Responder",
+      "description": "LLMNR/NBT-NS/MDNS poisoner with rogue authentication servers for credential capture.",
+      "command": "python3",
+      "install_commands": [
+        "git clone https://github.com/lgandx/Responder.git",
+        "git clone https://github.com/epsylon/ufonet.git",
+        "cd ufonet && pip install --user .",
+        "git clone https://github.com/threat9/routersploit.git",
+        "cd routersploit && sudo python3 -m pip install -r requirements.txt",
+        "git clone https://github.com/commixproject/commix.git commix",
+        "cd commix && pip install --user .",
+        "git clone https://github.com/bhavsec/reconspider.git",
+        "sudo apt install -y python3 python3-pip && cd reconspider && pip install --user .",
+        "git clone https://github.com/m4ll0k/Infoga.git",
+        "cd Infoga && pip install --user .",
+        "git clone https://github.com/laramies/theHarvester.git",
+        "cd theHarvester && pip install --user -r requirements/base.txt",
+        "git clone https://github.com/nathanlopez/Stitch.git",
+        "cd Stitch && pip install --user -r lnx_requirements.txt",
+        "git clone https://github.com/kinghacker0/mob-droid.git",
+        "git clone https://github.com/UndeadSec/Enigma.git",
+        "git clone https://github.com/KasRoudra/PyPhisher",
+        "pip3 install --user -r PyPhisher/files/requirements.txt",
+        "git clone https://github.com/UndeadSec/SocialFish.git && sudo apt-get install python3 python3-pip python3-dev -y",
+        "cd SocialFish && sudo python3 -m pip install -r requirements.txt",
+        "git clone https://github.com/Morsmalleo/HiddenEye.git && chmod -R 755 HiddenEye",
+        "cd HiddenEye && sudo pip3 install -r requirements.txt && pip3 install pyngrok",
+        "git clone https://github.com/OWASP/QRLJacking.git",
+        "GECKO_VER=$(curl -s https://api.github.com/repos/mozilla/geckodriver/releases/latest | grep tag_name | cut -d '\"' -f4) && wget -q https://github.com/mozilla/geckodriver/releases/download/$GECKO_VER/geckodriver-$GECKO_VER-linux64.tar.gz -O /tmp/geckodriver.tar.gz && tar -xzf /tmp/geckodriver.tar.gz -C /tmp && sudo mv /tmp/geckodriver /usr/local/bin/",
+        "cd QRLJacking && pip3 install --user -r QRLJacker/requirements.txt",
+        "git clone https://github.com/iinc0gnit0/BlackPhish.git",
+        "cd BlackPhish && sudo bash install.sh",
+        "git clone https://github.com/UndeadSec/HeraKeylogger.git",
+        "cd HeraKeylogger && sudo apt-get install python3-pip -y && sudo pip3 install -r requirements.txt",
+        "git clone --depth 1 https://github.com/sqlmapproject/sqlmap.git sqlmap-dev",
+        "git clone https://github.com/codingo/NoSQLMap.git",
+        "cd NoSQLMap && pip install --user .",
+        "git clone https://github.com/W1LDN16H7/StegoCracker.git",
+        "sudo chmod -R 755 StegoCracker",
+        "git clone https://github.com/santatic/web2attack.git",
+        "sudo pip3 install requests argparse dnspython",
+        "git clone https://github.com/aboul3la/Sublist3r.git",
+        "cd Sublist3r && sudo pip3 install -r requirements.txt",
+        "git clone https://github.com/UndeadSec/checkURL.git",
+        "git clone https://github.com/Mebus/cupp.git",
+        "git clone https://github.com/UndeadSec/GoblinWordGenerator.git",
+        "git clone https://github.com/capture0x/XSS-LOADER.git",
+        "cd XSS-LOADER;sudo pip3 install -r requirements.txt",
+        "git clone https://github.com/PR0PH3CY33/XSS-Freak.git",
+        "cd XSS-Freak;sudo pip3 install -r requirements.txt"
+      ],
+      "run_commands": [
+        "cd Responder && sudo python3 Responder.py --help",
+        "python3 ufonet --gui",
+        "cd routersploit && sudo python3 rsf.py",
+        "cd commix && sudo python3 commix.py --wizard",
+        "cd reconspider;python3 reconspider.py",
+        "cd Infoga;python3 infoga.py",
+        "cd theHarvester && python3 theHarvester.py -h",
+        "cd Stitch && sudo python3 main.py",
+        "cd mob-droid && sudo python3 mob-droid.py",
+        "cd Enigma && sudo python3 enigma.py",
+        "cd PyPhisher && sudo python3 pyphisher.py",
+        "cd SocialFish && sudo python3 SocialFish.py root pass",
+        "cd HiddenEye && sudo python3 HiddenEye.py",
+        "cd QRLJacking/QRLJacker && python3 QrlJacker.py",
+        "cd BlackPhish && sudo python3 blackphish.py",
+        "cd HeraKeylogger && sudo python3 hera.py",
+        "cd sqlmap-dev;python3 sqlmap.py --wizard",
+        "python3 -m nosqlmap",
+        "cd StegoCracker && python3 -m pip install -r requirements.txt",
+        "./install.sh",
+        "cd web2attack && sudo python3 w2aconsole",
+        "cd Sublist3r && python3 sublist3r.py -h",
+        "cd checkURL && python3 checkURL.py --help",
+        "cd cupp && python3 cupp.py -i",
+        "cd GoblinWordGenerator && python3 goblin.py",
+        "cd XSS-LOADER;sudo python3 payloader.py",
+        "cd XSS-Freak;sudo python3 XSS-Freak.py"
+      ],
+      "project_url": "https://github.com/lgandx/Responder",
+      "category": "Active Directory Tools",
+      "source": "hackingtool",
+      "source_file": "tools/active_directory.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "r2",
+      "display_name": "Radare2 (RE Framework)",
+      "class_name": "Radare2",
+      "description": "Portable UNIX-like reverse engineering framework and command-line toolset.",
+      "command": "r2",
+      "install_commands": [
+        "git clone https://github.com/radareorg/radare2.git",
+        "cd radare2 && sys/install.sh"
+      ],
+      "run_commands": [
+        "r2 -h"
+      ],
+      "project_url": "https://github.com/radareorg/radare2",
+      "category": "Reverse engineering tools",
+      "source": "hackingtool",
+      "source_file": "tools/reverse_engineering.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "run_sh",
+      "display_name": "MobSF (Mobile Security Framework)",
+      "class_name": "MobSF",
+      "description": "All-in-one mobile app pentesting, malware analysis, and security assessment.",
+      "command": "./run.sh",
+      "install_commands": [
+        "git clone https://github.com/MobSF/Mobile-Security-Framework-MobSF.git",
+        "cd Mobile-Security-Framework-MobSF && ./setup.sh"
+      ],
+      "run_commands": [
+        "cd Mobile-Security-Framework-MobSF && ./run.sh"
+      ],
+      "project_url": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
+      "category": "Mobile Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/mobile_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "rustscan",
+      "display_name": "RustScan (Modern Port Scanner)",
+      "class_name": "RustScan",
+      "description": "Scans all 65k ports in 3 seconds, passes results to nmap automatically.\nUsage: rustscan -a <IP> -- -sV",
+      "command": "rustscan",
+      "install_commands": [
+        "curl -sLO https://github.com/RustScan/RustScan/releases/latest/download/rustscan_2.3.0_amd64.deb",
+        "sudo dpkg -i rustscan_2.3.0_amd64.deb"
+      ],
+      "run_commands": [
+        "rustscan --help"
+      ],
+      "project_url": "https://github.com/RustScan/RustScan",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "rvuln",
+      "display_name": "RVuln",
+      "class_name": "RVuln",
+      "description": "Multi-threaded and Automated Web Vulnerability Scanner written in Rust.",
+      "command": "RVuln",
+      "install_commands": [
+        "git clone https://github.com/iinc0gnit0/RVuln.git;curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh;source $HOME/.cargo/env;sudo apt install librust-openssl-dev;cd RVuln;sudo su;cargo build --release;mv target/release/RVuln"
+      ],
+      "run_commands": [
+        "RVuln"
+      ],
+      "project_url": "https://github.com/iinc0gnit0/RVuln",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "saphyra",
+      "display_name": "SaphyraDDoS",
+      "class_name": "Saphyra",
+      "description": "A Python DDoS script for SECURITY TESTING PURPOSES ONLY.",
+      "command": "saphyra",
+      "install_commands": [
+        "git clone https://github.com/anonymous24x7/Saphyra-DDoS.git",
+        "chmod +x Saphyra-DDoS/saphyra.py"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/anonymous24x7/Saphyra-DDoS",
+      "category": "DDOS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/ddos.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "scout",
+      "display_name": "ScoutSuite (Multi-Cloud Auditing)",
+      "class_name": "ScoutSuite",
+      "description": "Multi-cloud security auditing tool for AWS, Azure, GCP, Alibaba, and Oracle.",
+      "command": "scout",
+      "install_commands": [
+        "pip install --user scoutsuite"
+      ],
+      "run_commands": [
+        "scout --help"
+      ],
+      "project_url": "https://github.com/nccgroup/ScoutSuite",
+      "category": "Cloud Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/cloud_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "secret_finder",
+      "display_name": "SecretFinder (like API & etc)",
+      "class_name": "SecretFinder",
+      "description": "SecretFinder - A python script for find sensitive data \nlike apikeys, accesstoken, authorizations, jwt,..etc \n and search anything on javascript files.\n\n Usage: python SecretFinder.py -h",
+      "command": "secret_finder",
+      "install_commands": [
+        "git clone https://github.com/m4ll0k/SecretFinder.git secretfinder",
+        "cd secretfinder; sudo pip3 install -r requirements.txt"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/m4ll0k/SecretFinder",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "setoolkit",
+      "display_name": "Setoolkit",
+      "class_name": "Setoolkit",
+      "description": "The Social-Engineer Toolkit is an open-source penetration\ntesting framework designed for social engineering.",
+      "command": "setoolkit",
+      "install_commands": [
+        "git clone https://github.com/trustedsec/social-engineer-toolkit/",
+        "cd social-engineer-toolkit && pip install --user ."
+      ],
+      "run_commands": [
+        "sudo setoolkit"
+      ],
+      "project_url": "https://github.com/trustedsec/social-engineer-toolkit",
+      "category": "Phishing attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/phishing_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "shodan",
+      "display_name": "Find Info Using Shodan",
+      "class_name": "Shodan",
+      "description": "Get ports, vulnerabilities, information, banners,..etc \n for any IP with Shodan (no apikey! no rate limit!)\n[X] Don't use this tool because your ip will be blocked by Shodan!",
+      "command": "shodan",
+      "install_commands": [
+        "git clone https://github.com/m4ll0k/Shodanfy.py.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/m4ll0k/Shodanfy.py",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "skipfish",
+      "display_name": "Skipfish",
+      "class_name": "Skipfish",
+      "description": "Skipfish \u2013 Fully automated, active web application security reconnaissance tool \n Usage: skipfish -o [FolderName] targetip/site",
+      "command": "skipfish",
+      "install_commands": [],
+      "run_commands": [
+        "sudo skipfish -h",
+        "echo \"skipfish -o [FolderName] targetip/site\"|boxes -d headline | lolcat"
+      ],
+      "project_url": "",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "sliver",
+      "display_name": "Sliver (C2 Framework)",
+      "class_name": "Sliver",
+      "description": "Cross-platform adversary emulation/red team C2 framework \u2014 mTLS, HTTP(S), DNS, WireGuard.",
+      "command": "sliver",
+      "install_commands": [
+        "curl -sSf https://sliver.sh/install -o /tmp/sliver-install.sh",
+        "sudo bash /tmp/sliver-install.sh"
+      ],
+      "run_commands": [
+        "sliver --help"
+      ],
+      "project_url": "https://github.com/BishopFox/sliver",
+      "category": "Post exploitation tools",
+      "source": "hackingtool",
+      "source_file": "tools/post_exploitation.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "slow_loris",
+      "display_name": "SlowLoris",
+      "class_name": "SlowLoris",
+      "description": "Slowloris is basically an HTTP Denial of Service attack. It sends lots of HTTP requests.",
+      "command": "slow_loris",
+      "install_commands": [
+        "sudo pip3 install slowloris"
+      ],
+      "run_commands": [],
+      "project_url": "",
+      "category": "DDOS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/ddos.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "spiderfoot",
+      "display_name": "SpiderFoot (OSINT Automation)",
+      "class_name": "SpiderFoot",
+      "description": "Automates OSINT collection for threat intelligence and attack surface mapping.",
+      "command": "spiderfoot",
+      "install_commands": [
+        "pip install --user spiderfoot"
+      ],
+      "run_commands": [
+        "spiderfoot -h"
+      ],
+      "project_url": "https://github.com/smicallef/spiderfoot",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "spycam",
+      "display_name": "Spycam",
+      "class_name": "Spycam",
+      "description": "Generates a Win32 payload that captures webcam images every 1 minute.",
+      "command": "./spycam",
+      "install_commands": [
+        "git clone https://github.com/indexnotfound404/spycam.git",
+        "cd spycam && bash install.sh && chmod +x spycam"
+      ],
+      "run_commands": [
+        "cd spycam && ./spycam"
+      ],
+      "project_url": "https://github.com/indexnotfound404/spycam",
+      "category": "Payload creation tools",
+      "source": "hackingtool",
+      "source_file": "tools/payload_creator.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "sq_li_scanner",
+      "display_name": "Damn Small SQLi Scanner",
+      "class_name": "SQLiScanner",
+      "description": "DSSS is a fully functional SQL injection vulnerability scanner also supporting GET and POST parameters. Usage: python3 dsss.py -h | -u [URL]",
+      "command": "sq_li_scanner",
+      "install_commands": [
+        "git clone https://github.com/stamparm/DSSS.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/stamparm/DSSS",
+      "category": "SQL Injection Tools",
+      "source": "hackingtool",
+      "source_file": "tools/sql_injection.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "sqlscan",
+      "display_name": "SQLScan",
+      "class_name": "SQLScan",
+      "description": "SQLScan is a quick web scanner to find SQL injection points. Not for educational purposes.",
+      "command": "sqlscan",
+      "install_commands": [
+        "sudo apt install php php-bz2 php-curl php-mbstring curl",
+        "sudo curl https://raw.githubusercontent.com/Cvar1984/sqlscan/dev/build/main.phar --output /usr/local/bin/sqlscan",
+        "chmod +x /usr/local/bin/sqlscan"
+      ],
+      "run_commands": [
+        "sudo sqlscan"
+      ],
+      "project_url": "https://github.com/Cvar1984/sqlscan",
+      "category": "SQL Injection Tools",
+      "source": "hackingtool",
+      "source_file": "tools/sql_injection.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "stegano_hide",
+      "display_name": "SteganoHide",
+      "class_name": "SteganoHide",
+      "description": "",
+      "command": "stegano_hide",
+      "install_commands": [
+        "sudo apt-get install steghide -y"
+      ],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Steganography Tools",
+      "source": "hackingtool",
+      "source_file": "tools/steganography.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "stegno_cracker",
+      "display_name": "StegnoCracker",
+      "class_name": "StegnoCracker",
+      "description": "SteganoCracker uncovers hidden data inside files using brute-force utility",
+      "command": "stegno_cracker",
+      "install_commands": [
+        "pip3 install stegcracker && pip3 install stegcracker -U --force-reinstall"
+      ],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Steganography Tools",
+      "source": "hackingtool",
+      "source_file": "tools/steganography.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "striker",
+      "display_name": "Striker",
+      "class_name": "Striker",
+      "description": "Recon & Vulnerability Scanning Suite",
+      "command": "striker",
+      "install_commands": [
+        "git clone https://github.com/s0md3v/Striker.git",
+        "cd Striker && pip3 install -r requirements.txt"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/s0md3v/Striker",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "sub_domain_take_over",
+      "display_name": "Sub-Domain TakeOver",
+      "class_name": "SubDomainTakeOver",
+      "description": "Sub-domain takeover vulnerability occur when a sub-domain \n (subdomain.example.com) is pointing to a service (e.g: GitHub, AWS/S3,..)\nthat has been removed or deleted.\nUsage:python3 takeover.py -d www.domain.com -v",
+      "command": "sub_domain_take_over",
+      "install_commands": [
+        "git clone https://github.com/edoardottt/takeover.git",
+        "cd takeover && pip install --user ."
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/edoardottt/takeover",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "subfinder",
+      "display_name": "Subfinder (Subdomain Enumeration)",
+      "class_name": "Subfinder",
+      "description": "Fast passive subdomain enumeration using multiple sources.",
+      "command": "subfinder",
+      "install_commands": [
+        "go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+      ],
+      "run_commands": [
+        "subfinder -h"
+      ],
+      "project_url": "https://github.com/projectdiscovery/subfinder",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": true,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "testssl_sh",
+      "display_name": "testssl.sh (TLS/SSL Checker)",
+      "class_name": "TestSSL",
+      "description": "Check TLS/SSL ciphers, protocols, and cryptographic flaws on any port.",
+      "command": "./testssl.sh",
+      "install_commands": [
+        "git clone https://github.com/drwetter/testssl.sh.git"
+      ],
+      "run_commands": [
+        "cd testssl.sh && ./testssl.sh --help"
+      ],
+      "project_url": "https://github.com/drwetter/testssl.sh",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "toolsley",
+      "display_name": "Toolsley",
+      "class_name": "Toolsley",
+      "description": "Toolsley got more than ten useful tools for investigation.\n[+]File signature verifier\n[+]File identifier \n[+]Hash & Validate \n[+]Binary inspector \n [+]Encode text \n[+]Data URI generator \n[+]Password generator",
+      "command": "toolsley",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "https://www.toolsley.com/",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "trivy",
+      "display_name": "Trivy (Container/K8s Scanner)",
+      "class_name": "Trivy",
+      "description": "Comprehensive vulnerability scanner for containers, Kubernetes, IaC, and code.",
+      "command": "trivy",
+      "install_commands": [
+        "curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin"
+      ],
+      "run_commands": [
+        "trivy --help"
+      ],
+      "project_url": "https://github.com/aquasecurity/trivy",
+      "category": "Cloud Security Tools",
+      "source": "hackingtool",
+      "source_file": "tools/cloud_security.py",
+      "supported_os": [
+        "linux",
+        "macos"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "trufflehog",
+      "display_name": "TruffleHog (Secret Scanner)",
+      "class_name": "TruffleHog",
+      "description": "Find, verify, and analyze leaked credentials across git repos, S3 buckets, filesystems.",
+      "command": "trufflehog",
+      "install_commands": [
+        "pip install --user trufflehog"
+      ],
+      "run_commands": [
+        "trufflehog --help"
+      ],
+      "project_url": "https://github.com/trufflesecurity/trufflehog",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "uninstall_tool",
+      "display_name": "Uninstall HackingTool",
+      "class_name": "UninstallTool",
+      "description": "Remove hackingtool from system",
+      "command": "uninstall_tool",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Update or Uninstall | Hackingtool",
+      "source": "hackingtool",
+      "source_file": "tools/tool_manager.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "update_tool",
+      "display_name": "Update Tool or System",
+      "class_name": "UpdateTool",
+      "description": "Update system packages or pull the latest hackingtool code",
+      "command": "update_tool",
+      "install_commands": [],
+      "run_commands": [],
+      "project_url": "",
+      "category": "Update or Uninstall | Hackingtool",
+      "source": "hackingtool",
+      "source_file": "tools/tool_manager.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "venom_sh",
+      "display_name": "Venom Shellcode Generator",
+      "class_name": "Venom",
+      "description": "Venom exploits apache2 webserver to deliver LAN payloads via fake webpages.",
+      "command": "./venom.sh",
+      "install_commands": [
+        "git clone https://github.com/r00t-3xp10it/venom.git",
+        "sudo chmod -R 775 venom*/ && cd venom*/ && cd aux && sudo bash setup.sh"
+      ],
+      "run_commands": [
+        "cd venom && sudo ./venom.sh"
+      ],
+      "project_url": "https://github.com/r00t-3xp10it/venom",
+      "category": "Payload creation tools",
+      "source": "hackingtool",
+      "source_file": "tools/payload_creator.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "volatility3",
+      "display_name": "Volatility 3 (Memory Forensics)",
+      "class_name": "Volatility3",
+      "description": "The world's most widely used memory forensics framework.\nUsage: python3 vol.py -f memory.dmp windows.pslist",
+      "command": "volatility3",
+      "install_commands": [
+        "git clone https://github.com/volatilityfoundation/volatility3.git",
+        "cd volatility3 && pip install --user -r requirements.txt"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/volatilityfoundation/volatility3",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "wafw00f",
+      "display_name": "wafw00f (WAF Detector)",
+      "class_name": "Wafw00f",
+      "description": "Fingerprint and identify Web Application Firewalls (WAF).\nUsage: wafw00f https://example.com",
+      "command": "wafw00f",
+      "install_commands": [
+        "git clone https://github.com/EnableSecurity/wafw00f.git",
+        "cd wafw00f && pip install --user ."
+      ],
+      "run_commands": [
+        "wafw00f --help"
+      ],
+      "project_url": "https://github.com/EnableSecurity/wafw00f",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "websploit",
+      "display_name": "WebSploit",
+      "class_name": "WebSploit",
+      "description": "Websploit is an advanced MITM framework.",
+      "command": "websploit",
+      "install_commands": [
+        "git clone https://github.com/The404Hacking/websploit.git;cd websploit/Setup;sudo chmod +x install.sh && sudo bash install.sh"
+      ],
+      "run_commands": [
+        "sudo websploit"
+      ],
+      "project_url": "https://github.com/The404Hacking/websploit",
+      "category": "Exploit framework",
+      "source": "hackingtool",
+      "source_file": "tools/exploit_frameworks.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "wifiphisher",
+      "display_name": "Wifiphisher",
+      "class_name": "Wifiphisher",
+      "description": "Wifiphisher is a rogue Access Point framework for conducting red team engagements\nor Wi-Fi security testing. Easily achieve man-in-the-middle position against\nwireless clients by performing targeted Wi-Fi association attacks.",
+      "command": "wifiphisher",
+      "install_commands": [
+        "git clone https://github.com/wifiphisher/wifiphisher.git",
+        "cd wifiphisher && pip install --user ."
+      ],
+      "run_commands": [
+        "cd wifiphisher && sudo wifiphisher"
+      ],
+      "project_url": "https://github.com/wifiphisher/wifiphisher",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "wifipumpkin3",
+      "display_name": "WiFi-Pumpkin",
+      "class_name": "WIFIPumpkin",
+      "description": "The WiFi-Pumpkin is a rogue AP framework to easily create fake networks\nwhile forwarding legitimate traffic to and from the unsuspecting target.",
+      "command": "wifipumpkin3",
+      "install_commands": [
+        "sudo apt install -y libssl-dev libffi-dev build-essential python3-pyqt5",
+        "git clone https://github.com/P0cL4bs/wifipumpkin3.git",
+        "chmod -R 755 wifipumpkin3",
+        "cd wifipumpkin3 && pip install --user ."
+      ],
+      "run_commands": [
+        "sudo wifipumpkin3"
+      ],
+      "project_url": "https://github.com/P0cL4bs/wifipumpkin3",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "wifite",
+      "display_name": "Wifite",
+      "class_name": "Wifite",
+      "description": "Wifite is an automated wireless attack tool.",
+      "command": "wifite",
+      "install_commands": [
+        "git clone https://github.com/derv82/wifite2.git",
+        "cd wifite2 && pip install --user ."
+      ],
+      "run_commands": [
+        "sudo wifite"
+      ],
+      "project_url": "https://github.com/derv82/wifite2",
+      "category": "Wireless attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/wireless_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "wireshark",
+      "display_name": "Wireshark",
+      "class_name": "Wireshark",
+      "description": "Wireshark is a network capture and analyzer \ntool to see what\u2019s happening in your network.\n And also investigate Network related incident",
+      "command": "wireshark",
+      "install_commands": [],
+      "run_commands": [
+        "sudo wireshark"
+      ],
+      "project_url": "",
+      "category": "Forensic tools",
+      "source": "hackingtool",
+      "source_file": "tools/forensics.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "wlcreator",
+      "display_name": "WordlistCreator",
+      "class_name": "WlCreator",
+      "description": "WlCreator is a C program that can create all possibilities of passwords,\n and you can choose Length, Lowercase, Capital, Numbers and Special Chars",
+      "command": "./wlcreator",
+      "install_commands": [
+        "git clone https://github.com/Z4nzu/wlcreator.git"
+      ],
+      "run_commands": [
+        "cd wlcreator && sudo gcc -o wlcreator wlcreator.c && ./wlcreator 5"
+      ],
+      "project_url": "https://github.com/Z4nzu/wlcreator",
+      "category": "Wordlist Generator",
+      "source": "hackingtool",
+      "source_file": "tools/wordlist_generator.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "xan_xss",
+      "display_name": "XanXSS",
+      "class_name": "XanXSS",
+      "description": "Reflected XSS searching tool that creates payloads from templates.",
+      "command": "xan_xss",
+      "install_commands": [
+        "git clone https://github.com/Ekultek/XanXSS.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/Ekultek/XanXSS",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "xerosploit",
+      "display_name": "Xerosploit",
+      "class_name": "XeroSploit",
+      "description": "Xerosploit is a penetration testing toolkit whose goal is to perform\nman-in-the-middle attacks for testing purposes",
+      "command": "xerosploit",
+      "install_commands": [
+        "git clone https://github.com/LionSec/xerosploit.git",
+        "cd xerosploit && sudo python install.py"
+      ],
+      "run_commands": [
+        "sudo xerosploit"
+      ],
+      "project_url": "https://github.com/LionSec/xerosploit",
+      "category": "Information gathering tools",
+      "source": "hackingtool",
+      "source_file": "tools/information_gathering.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "xspear",
+      "display_name": "XSpear",
+      "class_name": "XSpear",
+      "description": "XSpear is an XSS Scanner built on Ruby Gems.",
+      "command": "XSpear",
+      "install_commands": [
+        "gem install XSpear"
+      ],
+      "run_commands": [
+        "XSpear -h"
+      ],
+      "project_url": "https://github.com/hahwul/XSpear",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "xss_con",
+      "display_name": "XSSCon",
+      "class_name": "XSSCon",
+      "description": "",
+      "command": "xss_con",
+      "install_commands": [
+        "git clone https://github.com/menkrep1337/XSSCon.git",
+        "sudo chmod 755 -R XSSCon"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/menkrep1337/XSSCon",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "xss_finder",
+      "display_name": "Extended XSS Searcher and Finder",
+      "class_name": "XSSFinder",
+      "description": "Extended XSS Searcher and Finder",
+      "command": "xss_finder",
+      "install_commands": [
+        "git clone https://github.com/Damian89/extended-xss-search.git"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/Damian89/extended-xss-search",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "xss_strike",
+      "display_name": "Advanced XSS Detection Suite",
+      "class_name": "XSSStrike",
+      "description": "XSStrike is a Python-based tool designed to detect and exploit XSS vulnerabilities.",
+      "command": "xss_strike",
+      "install_commands": [
+        "sudo rm -rf XSStrike",
+        "git clone https://github.com/UltimateHackers/XSStrike.git && cd XSStrike && pip install -r requirements.txt"
+      ],
+      "run_commands": [],
+      "project_url": "https://github.com/UltimateHackers/XSStrike",
+      "category": "XSS Attack Tools",
+      "source": "hackingtool",
+      "source_file": "tools/xss_attack.py",
+      "supported_os": [],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    },
+    {
+      "name": "zaproxy",
+      "display_name": "OWASP ZAP (Web App Scanner)",
+      "class_name": "OwaspZap",
+      "description": "Full-featured web application security scanner \u2014 proxy, spider, fuzzer, scanner.",
+      "command": "zaproxy",
+      "install_commands": [
+        "sudo apt-get install -y zaproxy"
+      ],
+      "run_commands": [
+        "zaproxy --help"
+      ],
+      "project_url": "https://github.com/zaproxy/zaproxy",
+      "category": "Web Attack tools",
+      "source": "hackingtool",
+      "source_file": "tools/web_attack.py",
+      "supported_os": [
+        "linux"
+      ],
+      "requires_root": false,
+      "requires_go": false,
+      "requires_ruby": false,
+      "requires_java": false,
+      "requires_docker": false,
+      "tags": [],
+      "archived": false,
+      "archived_reason": ""
+    }
+  ]
+}

@@ -53,15 +53,26 @@ saber start --target example.com --plain
 
 > **Note:** When invoked from within this repository (or any ancestor directory that
 > contains `docker/docker-compose.yml`), `saber start` will automatically detect and
-> start the Docker Compose stack. Pass `--skip-compose` if you are running natively on Kali Linux and want to use local tools instead of the Docker sandbox.
+> start the Docker Compose stack. `saber run` follows the same auto-compose check.
+> Pass `--skip-compose` only when you manage containers manually.
 
-### Native Execution (Kali Linux)
+### Autonomous Run (Docker Sandbox)
 
-SABER runs directly on Kali Linux without the Docker sandbox. Use `--skip-compose` to
-bypass Docker and execute tools from your local PATH.
+`saber run <target>` uses the Docker sandbox executor and autonomous workflow:
 
 ```bash
-# Launch SABER in native mode
+saber run example.com --mode stealth
+saber run example.com --parallel-agents 3 --output report.json
+```
+
+### Native Interactive Mode (Optional for `saber start`)
+
+Interactive mode can run directly on Kali Linux without the Docker sandbox.
+Use `--skip-compose` with `saber start` if your host already has the required tools.
+(`saber run` still uses Docker.)
+
+```bash
+# Launch SABER start-mode in native mode
 saber start --target example.com --mode PENTEST --skip-compose
 ```
 
@@ -142,6 +153,8 @@ Scan modes: `--poc` (quick), `--scan --no-crawl` (targeted), `--scan-full` (disc
 
 ```text
 saber start   [--target TARGET] [--mode MODE] [--plain] [--skip-compose]
+saber run     <target> [--mode stealth|aggressive] [--max-concurrency N] [--parallel-agents N] [--max-tasks N] [--output FILE] [--skip-compose]
+saber tools   list | search <query> | show <tool> | install <tool> [--dry-run] | run <tool> [--args ...] [--dry-run] | update <tool> [--dry-run]
 saber session  list | resume <ID> | delete <ID>
 saber mode     list | set <MODE>
 saber phase    list | jump <PHASE>
@@ -190,8 +203,8 @@ Run `saber config wizard` for a guided, step-by-step setup, or use
 `saber config get / set` for individual values.
 
 Key sections: `ai` (provider, fallback chain, API keys), `docker` (image, auto-build,
-compose), `agent` (iteration limits, reflection, dedup), `knowledge`, `prompts`,
-`browser`, `workspace`, and `report`.
+compose), `agent` (iteration limits, reflection, deep-think/research cadence,
+dedup), `knowledge`, `prompts`, `browser`, `workspace`, and `report`.
 
 ## Documentation
 

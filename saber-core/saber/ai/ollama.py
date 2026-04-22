@@ -93,12 +93,18 @@ class OllamaProvider(AIProvider):
             plan=plan_data,
             raw_output=result.output,
             provider=self.name,
+            model=result.model,
+            tokens_used=result.tokens_used,
         )
 
     async def decide(self, options: list[Action], context: dict[str, Any]) -> Action:
         prompt = format_decide_prompt([o.model_dump() for o in options], context)
         result = await self.think(prompt, {})
-        return select_action_from_decide_response(options, result.output)
+        chosen = select_action_from_decide_response(options, result.output)
+        chosen.provider = self.name
+        chosen.model = result.model
+        chosen.tokens_used = result.tokens_used
+        return chosen
 
     async def generate(
         self,

@@ -43,6 +43,8 @@ class PlanResult(BaseModel):
     plan: list[dict[str, Any]] = Field(default_factory=list)
     raw_output: str = ""
     provider: str = ""
+    model: str = ""
+    tokens_used: int = 0
 
 
 class Action(BaseModel):
@@ -51,6 +53,9 @@ class Action(BaseModel):
     tool: str = ""
     args: dict[str, Any] = Field(default_factory=dict)
     confidence: float = 0.0
+    provider: str = ""
+    model: str = ""
+    tokens_used: int = 0
 
 
 class AIResponse(BaseModel):

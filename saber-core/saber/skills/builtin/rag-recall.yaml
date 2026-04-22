@@ -1,0 +1,18 @@
+name: rag-recall
+version: "1.0"
+description: Retrieve semantically similar prior context/findings from SABER vector memory.
+author: saber
+keywords: [rag, memory, recall, vector, context]
+tags: [memory, utility]
+phase: []
+modes: []
+inputs:
+  - name: query
+    description: Natural-language query for vector recall
+  - name: top_k
+    description: Number of matches to return
+steps:
+  - id: rag_1
+    description: Query vector memory for relevant prior evidence
+    action: rag_query
+    args: "{query}; top_k=6"

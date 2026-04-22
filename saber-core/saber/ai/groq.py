@@ -62,12 +62,22 @@ class GroqProvider(AIProvider):
             plan_data = json.loads(response.content)
         except (json.JSONDecodeError, TypeError):
             pass
-        return PlanResult(plan=plan_data, raw_output=response.content, provider=self.name)
+        return PlanResult(
+            plan=plan_data,
+            raw_output=response.content,
+            provider=self.name,
+            model=self.config.model,
+            tokens_used=response.tokens_used,
+        )
 
     async def decide(self, options: list[Action], context: dict[str, Any]) -> Action:
         prompt = format_decide_prompt([o.model_dump() for o in options], context)
         response = await self.generate([Message(content=prompt)])
-        return select_action_from_decide_response(options, response.content)
+        chosen = select_action_from_decide_response(options, response.content)
+        chosen.provider = self.name
+        chosen.model = self.config.model
+        chosen.tokens_used = response.tokens_used
+        return chosen
 
     async def generate(
         self,

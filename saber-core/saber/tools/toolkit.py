@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any
 
 import structlog
@@ -19,6 +20,19 @@ class ToolDef:
     required_packages: list[str] = field(default_factory=list)
     output_parser: str = ""
     category: str = ""
+    install_commands: list[str] = field(default_factory=list)
+    run_commands: list[str] = field(default_factory=list)
+    project_url: str = ""
+    source: str = "builtin"
+    display_name: str = ""
+    supported_os: list[str] = field(default_factory=list)
+    requires_root: bool = False
+    requires_go: bool = False
+    requires_ruby: bool = False
+    requires_java: bool = False
+    requires_docker: bool = False
+    tags: list[str] = field(default_factory=list)
+    virtual: bool = False
 
 
 _BUILTIN_TOOLS: list[ToolDef] = [
@@ -58,6 +72,96 @@ _BUILTIN_TOOLS: list[ToolDef] = [
     ToolDef(name="shodan", command="shodan", description="Shodan CLI", timeout=120, category="recon"),
     ToolDef(name="curl", command="curl", description="HTTP client", timeout=60, category="utility"),
     ToolDef(name="wget", command="wget", description="File downloader", timeout=120, category="utility"),
+    ToolDef(
+        name="caido_list_requests",
+        command="caido_list_requests",
+        description="List proxy requests from Caido",
+        timeout=120,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="caido_send_request",
+        command="caido_send_request",
+        description="Replay request through Caido proxy",
+        timeout=120,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="caido_automate",
+        command="caido_automate",
+        description="Automate fuzzing via Caido",
+        timeout=300,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="caido_get_findings",
+        command="caido_get_findings",
+        description="Fetch findings from Caido",
+        timeout=120,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="caido_intercept",
+        command="caido_intercept",
+        description="Control Caido intercept",
+        timeout=120,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="caido_sitemap",
+        command="caido_sitemap",
+        description="Browse Caido sitemap",
+        timeout=120,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="caido_set_scope",
+        command="caido_set_scope",
+        description="Set Caido scope allow/deny list",
+        timeout=120,
+        category="proxy",
+        source="caido",
+        virtual=True,
+    ),
+    ToolDef(
+        name="searxng_search",
+        command="searxng_search",
+        description="Search web via SearXNG",
+        timeout=60,
+        category="intel",
+        source="searxng",
+        virtual=True,
+    ),
+    ToolDef(
+        name="searxng_target_intel",
+        command="searxng_target_intel",
+        description="Gather target intel via SearXNG",
+        timeout=60,
+        category="intel",
+        source="searxng",
+        virtual=True,
+    ),
+    ToolDef(
+        name="searxng_exploit_search",
+        command="searxng_exploit_search",
+        description="Search exploit references via SearXNG",
+        timeout=60,
+        category="intel",
+        source="searxng",
+        virtual=True,
+    ),
 ]
 
 
@@ -79,6 +183,11 @@ class ToolRegistry:
 
         status: dict[str, bool] = {}
         for name, tool in self._tools.items():
+            if tool.virtual:
+                status[name] = True
+                self._unavailable.discard(name)
+                continue
+
             binary = tool.command.split()[0]  # e.g. "amass enum" → "amass"
             found = shutil.which(binary) is not None
             status[name] = found
@@ -104,6 +213,51 @@ class ToolRegistry:
     def _load_builtins(self) -> None:
         for tool in _BUILTIN_TOOLS:
             self._tools[tool.name] = tool
+
+    @staticmethod
+    def _safe_bool(value: Any) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return bool(value)
+
+    @staticmethod
+    def _normalize_str_list(value: Any) -> list[str]:
+        if isinstance(value, list):
+            return [str(v).strip() for v in value if str(v).strip()]
+        if isinstance(value, str):
+            s = value.strip()
+            return [s] if s else []
+        return []
+
+    @staticmethod
+    def _binary_from_shell(command: str) -> str:
+        s = (command or "").strip()
+        if not s:
+            return ""
+
+        # Handle wrappers like "cd foo && tool -h" or "cd foo; tool -h".
+        parts = [p.strip() for p in re.split(r"&&|;", s) if p.strip()]
+        candidate = parts[-1] if parts else s
+
+        if candidate.startswith("sudo "):
+            candidate = candidate[5:].strip()
+        if candidate.startswith("doas "):
+            candidate = candidate[5:].strip()
+
+        token = candidate.split()[0] if candidate else ""
+        token = token.strip("'\"")
+        if not token:
+            return ""
+
+        if token in {"cd", "echo", "printf", "export", "set"}:
+            return ""
+
+        # Keep command names only (avoid paths with shell expansions).
+        if any(ch in token for ch in "|><$`"):
+            return ""
+        return token
 
     def merge_from_tools_meta(self, store: Any) -> int:
         """Register extra CLI tool names from vendored tools_meta.json categories."""
@@ -137,9 +291,93 @@ class ToolRegistry:
                         description=f"tools_meta/{cat_slug}",
                         timeout=300,
                         category=cat_slug,
+                        source="tools_meta",
                     )
                     added += 1
         logger.info("tools_meta_merged", added=added)
+        return added
+
+    def merge_from_hackingtool_catalog(self, catalog: dict[str, Any] | None = None) -> int:
+        """Register tools from vendored hackingtool normalized catalog."""
+        if catalog is None:
+            try:
+                from saber.tools.hackingtool_catalog import load_catalog
+
+                catalog = load_catalog()
+            except Exception as exc:
+                logger.warning("hackingtool_catalog_load_failed", error=str(exc))
+                return 0
+
+        if not isinstance(catalog, dict):
+            return 0
+
+        tools_raw = catalog.get("tools")
+        if not isinstance(tools_raw, list):
+            return 0
+
+        added = 0
+        for row in tools_raw:
+            if not isinstance(row, dict):
+                continue
+
+            name = str(row.get("name", "")).strip()
+            if not name:
+                continue
+
+            install_commands = self._normalize_str_list(row.get("install_commands"))
+            run_commands = self._normalize_str_list(row.get("run_commands"))
+            command = str(row.get("command", "")).strip()
+            if not command and run_commands:
+                command = self._binary_from_shell(run_commands[0])
+            if not command:
+                command = name
+
+            category = str(row.get("category", "")).strip() or "hackingtool"
+            description = str(row.get("description", "")).strip()
+
+            tool = ToolDef(
+                name=name,
+                command=command,
+                description=description,
+                timeout=int(row.get("timeout", 300) or 300),
+                category=category,
+                install_commands=install_commands,
+                run_commands=run_commands,
+                project_url=str(row.get("project_url", "")).strip(),
+                source=str(row.get("source", "hackingtool")).strip() or "hackingtool",
+                display_name=str(row.get("display_name", "")).strip(),
+                supported_os=self._normalize_str_list(row.get("supported_os")),
+                requires_root=self._safe_bool(row.get("requires_root", False)),
+                requires_go=self._safe_bool(row.get("requires_go", False)),
+                requires_ruby=self._safe_bool(row.get("requires_ruby", False)),
+                requires_java=self._safe_bool(row.get("requires_java", False)),
+                requires_docker=self._safe_bool(row.get("requires_docker", False)),
+                tags=self._normalize_str_list(row.get("tags")),
+            )
+
+            existing = self._tools.get(name)
+            if existing is None:
+                self._tools[name] = tool
+                added += 1
+                continue
+
+            # Enrich existing metadata without clobbering known-good builtins.
+            if not existing.install_commands and tool.install_commands:
+                existing.install_commands = tool.install_commands
+            if not existing.run_commands and tool.run_commands:
+                existing.run_commands = tool.run_commands
+            if not existing.project_url and tool.project_url:
+                existing.project_url = tool.project_url
+            if not existing.display_name and tool.display_name:
+                existing.display_name = tool.display_name
+            if not existing.description and tool.description:
+                existing.description = tool.description
+            if existing.source == "builtin" and tool.source:
+                existing.source = tool.source
+            if not existing.tags and tool.tags:
+                existing.tags = tool.tags
+
+        logger.info("hackingtool_catalog_merged", added=added, total=len(tools_raw))
         return added
 
     def register(self, tool: ToolDef) -> None:

@@ -62,8 +62,8 @@ the shell's PATH configuration.
 
 ### Automatic (Recommended)
 
-`saber start` automatically detects and starts the Compose stack before opening
-the TUI. It works as follows:
+`saber start` and `saber run` automatically detect and start the Compose stack
+before launching. It works as follows:
 
 1. Resolves the Compose file: environment variable `SABER_DOCKER_COMPOSE`, then
    `docker.compose_file` in config, then walks from the current directory upward
@@ -73,7 +73,7 @@ the TUI. It works as follows:
    services (`docker compose ps --status running`).
 4. If any services are missing, runs `docker compose up -d`.
 
-To bypass: `saber start --skip-compose`.
+To bypass: `saber start --skip-compose` or `saber run <target> --skip-compose`.
 
 ### Manual
 
@@ -96,10 +96,14 @@ To disable: set `docker.auto_build` to `false` in `~/.saber/config.json`.
 
 ---
 
-## Caido In-Container Setup
+## Caido Integration
 
-The Kali image includes the Caido CLI binary. To start Caido inside the sandbox
-(rather than as a separate Docker service), run:
+Autonomous workflow tasks can call `caido_*` virtual tools via the Caido GraphQL
+API (`config.caido.graphql_url`, default `http://127.0.0.1:8080/graphql`).
+The default Compose stack already starts a dedicated `caido` service.
+
+The Kali image also includes the Caido CLI binary. If you need an in-container
+bootstrap flow, run:
 
 ```bash
 docker exec -u root saber-kali caido-setup
@@ -113,7 +117,7 @@ This script:
 
 ---
 
-## SearXNG Configuration
+## SearXNG Integration
 
 A template SearXNG settings file is provided at `docker/containers/settings.yml`.
 To use it, copy it to the bind-mount path before starting the stack:
@@ -125,6 +129,9 @@ cp docker/containers/settings.yml ~/.saber/searxng/settings.yml
 
 The template enables Google, Bing, DuckDuckGo, Brave, Startpage, GitHub,
 StackOverflow, Reddit, Google Scholar, and Google News with JSON output format.
+
+Autonomous workflow tasks can call `searxng_*` virtual tools through
+`config.searxng.url` (default `http://localhost:8888`).
 
 ---
 
