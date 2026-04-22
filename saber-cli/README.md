@@ -1,110 +1,153 @@
 # saber-cli
 
-Interactive front-end for the SABER autonomous penetration testing platform.
+`saber-cli` is the operator-facing package for running SABER from the terminal.
+It provides both the full-screen TUI and the command-based REPL/CLI workflow.
 
-## Overview
+## What this package includes
 
-`saber-cli` provides two interfaces for operating SABER:
+- Textual full-screen interface (`saber start` default path).
+- Plain Rich REPL fallback (`saber start --plain`).
+- Autonomous launch command (`saber run <target>`).
+- Administrative command groups (sessions, modes, phases, agents, workspace,
+  checklist, config, and tool catalog).
 
-1. **Textual TUI** (default) — a full-screen terminal application built with
-   [Textual](https://github.com/textualize/textual), featuring a real-time agent
-   output stream, engagement state dashboard, sandbox workspace file browser,
-   context buffer, pre-engagement checklist, and a command palette (`Ctrl+P`).
+## Install (development)
 
-2. **Plain Rich REPL** (`--plain`) — a traditional line-by-line prompt powered by
-   [Rich](https://github.com/Textualize/rich), suitable for headless sessions and
-   environments that do not support full-screen rendering.
-
-All administrative subcommands (`session`, `config`, `mode`, `phase`, `agent`,
-`checklist`, `workspace`) are implemented with [Typer](https://typer.tiangolo.com/)
-and work independently of the TUI.
-
-## Features
-
-- **Textual full-screen UI** — engagement state panel, sandbox workspace tree,
-  streaming agent log, context buffer, checklist panel.
-- **Command palette** — press `Ctrl+P` to search and invoke commands.
-- **Keyboard shortcuts** — `Ctrl+L` clear log, `Ctrl+R` refresh HUD,
-  `Ctrl+S` save session, `Ctrl+Q` quit.
-- **Docker Compose auto-start** — `saber start` automatically detects and starts
-  the Compose stack before launching the TUI. Use `--skip-compose` to bypass.
-- **Configuration wizard** — `saber config wizard` walks through provider
-  selection, API keys, Docker, workspace, agent cognition cadence, and
-  knowledge settings.
-- **Natural-language input** — type objectives in plain English; meta-commands
-  (`target`, `mode`, `status`, `spawn`, `kill`, `clear`, `exit`) are handled locally.
-
-## Installation
+From repository root:
 
 ```bash
 cd saber-cli
 poetry install
 ```
 
-> `saber-core` is declared as a path dependency and will be installed automatically.
+`saber-core` is installed automatically through the local path dependency.
 
-## Usage
+If `saber` is not available on your shell PATH, run through Poetry:
 
 ```bash
-# Launch the Textual TUI (default)
+poetry run saber --version
+```
+
+## Primary commands
+
+```text
+saber start   [--target TARGET] [--mode MODE] [--plain] [--resume ID] [--skip-compose]
+saber run     <target> [--mode stealth|aggressive] [--max-concurrency N] [--parallel-agents N] [--max-tasks N] [--output FILE] [--skip-compose]
+saber tools   list|search|show|install|run|update ...
+saber session list|resume|delete ...
+saber mode    list|set ...
+saber phase   list|jump ...
+saber agent   spawn|list|kill ...
+saber checklist generate|show ...
+saber workspace open|list|export ...
+saber config  show|get|set|wizard ...
+```
+
+## Usage examples
+
+### Interactive startup
+
+```bash
+# Textual TUI (default)
 saber start --target example.com
 
-# Launch the Textual TUI with a specific mode
+# Set mode explicitly
 saber start --target example.com --mode RED_TEAM
 
-# Use the plain Rich REPL instead
+# Plain REPL
 saber start --target example.com --plain
 
-# Resume a previous session
+# Resume prior session
 saber start --resume <SESSION_ID>
-
-# Skip automatic Docker Compose startup
-saber start --target example.com --skip-compose
 ```
 
-### Administrative Commands
+### Autonomous startup
 
 ```bash
-saber session  list | resume <ID> | delete <ID>
-saber mode     list | set <MODE>
-saber phase    list | jump <PHASE>
-saber agent    spawn | list | kill <ID|all>
-saber checklist generate | show
-saber workspace open | list | export
-saber config   show | get <KEY> | set <KEY> <VALUE> | wizard [--quick]
+saber run target.com --mode stealth
+saber run target.com --parallel-agents 3 --output report.json
 ```
 
-## TUI Layout
+### Tool catalog usage
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│  Header                                                    SABER       │
-├──────────────────┬──────────────────────────────────────────────────────┤
-│ ▶ ENGAGEMENT     │ ▣ AGENT OUTPUT STREAM                               │
-│   STATE          │   (streaming tool results, AI responses, progress)  │
-│                  │                                                      │
-│ ◇ SANDBOX        ├───────────────────────┬──────────────────────────────┤
-│   WORKSPACE      │ ◎ CONTEXT BUFFER      │ ☑ PRE-ENGAGEMENT CHECKLIST  │
-│   (file tree)    │                       │                              │
-├──────────────────┴───────────────────────┴──────────────────────────────┤
-│  Objective or command…                                                  │
-├─────────────────────────────────────────────────────────────────────────┤
-│  ^Q Quit  ^L Clear  ^S Save  ^R Refresh HUD             ^P Palette    │
-└─────────────────────────────────────────────────────────────────────────┘
+```bash
+saber tools list --source hackingtool
+saber tools search subdomain
+saber tools show subfinder
+saber tools install subfinder --dry-run
+saber tools run subfinder --args "-d example.com -silent"
 ```
 
-## Theme
+## Interactive controls
 
-The SABER theme (`saber_cli/tui/theme.py`) uses a high-contrast dark palette
-optimised for terminal readability:
+### Meta-commands inside TUI/REPL
 
-| Role        | Colour    |
-|-------------|-----------|
-| Primary     | `#00ff88` |
-| Secondary   | `#00d4ff` |
-| Accent      | `#ff6b35` |
-| Warning     | `#ffd93d` |
-| Error       | `#ff3366` |
-| Background  | `#07080d` |
-| Surface     | `#11131c` |
-| Panel       | `#1a1d2e` |
+| Command | Effect |
+|---------|--------|
+| `target https://example.com` | Set current target |
+| `mode RED_TEAM` | Switch operation mode |
+| `status` | Print session summary |
+| `spawn xss on https://...` | Spawn specialist agent |
+| `agents` | List active agents |
+| `kill <ID>` / `kill all` | Stop agent(s) |
+| `clear` | Clear output panel |
+| `exit` / `quit` / `q` | Save and exit |
+
+### TUI shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+P` | Open command palette |
+| `Ctrl+L` | Clear output log |
+| `Ctrl+R` | Refresh state panels |
+| `Ctrl+S` | Save session |
+| `Ctrl+Q` | Quit |
+
+## Docker compose behavior
+
+When `docker.compose_auto_up` is enabled, `saber start` and `saber run` can
+auto-check and start the compose stack before launching.
+
+Use `--skip-compose` to bypass compose auto-start when the stack is already
+managed externally.
+
+## Configuration workflow
+
+Use the interactive wizard for first-time setup and updates:
+
+```bash
+saber config wizard
+saber config wizard --quick
+```
+
+Common direct edits:
+
+```bash
+saber config get ai.primary
+saber config set ai.primary anthropic
+saber config set agent.max_iterations 300
+```
+
+## TUI layout reference
+
+```text
++-------------------------------------------------------------------------+
+|  Header                                                    SABER         |
++------------------+------------------------------------------------------+
+| ENGAGEMENT STATE | AGENT OUTPUT STREAM                                  |
+|                  | (tool output, model reasoning summaries, progress)   |
+| SANDBOX WORKSPACE+-----------------------+------------------------------+
+| (file tree)      | CONTEXT BUFFER        | PRE-ENGAGEMENT CHECKLIST     |
++------------------+-----------------------+------------------------------+
+| Objective or command input                                              |
++-------------------------------------------------------------------------+
+| ^Q Quit  ^L Clear  ^S Save  ^R Refresh  ^P Palette                      |
++-------------------------------------------------------------------------+
+```
+
+## Related documentation
+
+- `../README.md`
+- `../docs/installation.md`
+- `../docs/usage.md`
+- `../docs/features.md`

@@ -1,188 +1,186 @@
 # Usage Guide
 
-A step-by-step guide to installing, configuring, and running SABER.
+This guide explains how to operate SABER day to day after installation.
 
-## Prerequisites
+If you have not installed the project yet, start with `docs/installation.md`.
 
-| Requirement      | Minimum Version | Notes                                         |
-|------------------|-----------------|-----------------------------------------------|
-| Python           | 3.12            | 3.14 is supported                             |
-| Poetry           | 1.8             | Dependency manager for both packages           |
-| Docker Engine    | 24              | Powers the Kali sandbox and companion services |
-| Docker Compose   | v2              | Plugin (`docker compose`) or standalone binary |
+## Quick start workflows
 
-## Installation
+### Interactive workflow (operator-in-the-loop)
 
 ```bash
-# Clone the repository
-git clone https://github.com/zakirkun/saber-ai.git
-cd saber-ai
-
-# Install the core engine
-cd saber-core && poetry install && cd ..
-
-# Install the CLI / TUI front-end
-cd saber-cli && poetry install && cd ..
+saber start --target example.com --mode PENTEST
 ```
 
-### venv + Poetry Workflow (Recommended)
+Use this when you want to steer decisions in real time through the TUI/REPL.
+
+### Autonomous workflow (task-driven)
 
 ```bash
-# Create one repository-level virtualenv
-python -m venv .venv
-
-# Linux/macOS
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
-# Keep Poetry environments inside each package for reproducibility
-poetry config virtualenvs.in-project true --local
+saber run example.com --mode stealth --output report.json
 ```
 
-Run Poetry commands from the package directory you are working in:
-- `cd saber-core && poetry install`
-- `cd saber-cli && poetry install`
+Use this for automated execution with structured phase progression.
 
-## First-Run Configuration
+## `saber start` (interactive)
 
-Run the interactive wizard to set your AI provider, API keys, and Docker
-preferences:
+`saber start` launches the primary operator interface.
+
+### Common options
+
+| Option | Description |
+|--------|-------------|
+| `--target`, `-t` | Target URL/domain for the current session |
+| `--mode`, `-m` | Operation mode (for example `PENTEST`, `RED_TEAM`, `BUG_BOUNTY`) |
+| `--plain` | Use the line-by-line Rich REPL instead of Textual full-screen UI |
+| `--resume <ID>` | Resume an existing session |
+| `--skip-compose` | Skip automatic compose startup checks |
+
+### Examples
+
+```bash
+# Textual TUI (default)
+saber start --target example.com
+
+# Specific mode
+saber start --target example.com --mode RED_TEAM
+
+# Plain REPL
+saber start --target example.com --plain
+
+# Resume prior session
+saber start --resume <SESSION_ID>
+```
+
+### TUI keyboard shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+P` | Open command palette |
+| `Ctrl+L` | Clear output stream |
+| `Ctrl+R` | Refresh state panels |
+| `Ctrl+S` | Save session |
+| `Ctrl+Q` | Quit |
+
+### Interactive meta-commands
+
+Inside TUI/REPL, these commands are handled locally:
+
+| Command | Effect |
+|---------|--------|
+| `target https://example.com` | Set current engagement target |
+| `mode RED_TEAM` | Switch operation mode |
+| `status` | Print session summary |
+| `spawn xss on https://...` | Spawn a specialist agent |
+| `agents` | List active agents |
+| `kill <ID>` / `kill all` | Stop agent(s) |
+| `clear` | Clear output log |
+| `exit` / `quit` / `q` | Save and exit |
+
+Any non-meta input is treated as a natural-language objective.
+
+## `saber run` (autonomous)
+
+`saber run <target>` executes the autonomous engine and currently enforces the
+container execution path.
+
+### Common options
+
+| Option | Description |
+|--------|-------------|
+| `--mode`, `-m` | Autonomous mode: `stealth` or `aggressive` |
+| `--max-concurrency`, `-c` | Max worker concurrency |
+| `--parallel-agents`, `-p` | Number of parallel autonomous agents |
+| `--max-tasks` | Global task cap |
+| `--output`, `-o` | Write JSON report to path |
+| `--skip-compose` | Skip automatic compose startup checks |
+
+### Examples
+
+```bash
+saber run target.com
+saber run target.com --mode aggressive --max-concurrency 10
+saber run target.com --parallel-agents 3 --output report.json
+```
+
+### Autonomous phase pipeline
+
+`RECON -> ENUM -> ANALYZE -> EXPLOIT -> REPORT`
+
+### Cognition and research controls
+
+RECON/ANALYZE can run periodic cognition and research enrichment:
+
+- `agent.deep_think_enabled`
+- `agent.deep_think_interval`
+- `agent.research_enabled`
+- `agent.research_interval`
+- `agent.research_top_k`
+
+## Compose auto-start behavior
+
+When `docker.compose_auto_up` is enabled, both `start` and `run` can check and
+start the Docker stack before execution.
+
+Use `--skip-compose` when you intentionally manage stack lifecycle yourself.
+
+## Configuration workflow
+
+### Guided setup
 
 ```bash
 saber config wizard
 ```
 
-For a minimal setup (provider + API key only):
+Minimal setup:
 
 ```bash
 saber config wizard --quick
 ```
 
-The wizard writes `~/.saber/config.json`. You can also edit values directly:
+### Direct key editing
 
 ```bash
+saber config get ai.primary
 saber config set ai.primary anthropic
-saber config set ai.providers.anthropic.api_key sk-ant-…
+saber config set agent.max_iterations 300
 saber config show
 ```
 
-### Configuration Sections
+### Main configuration domains
 
-| Section     | Key Fields                                                         |
-|-------------|--------------------------------------------------------------------|
-| `ai`        | `primary`, `thinking_provider`, `fallback_chain`, `providers.*`    |
-| `docker`    | `kali_image`, `auto_build`, `compose_auto_up`, `command_timeout`   |
-| `agent`     | `max_iterations`, `reflection_interval`, `repeat_tool_limit`, `deep_think_*`, `research_*` |
-| `knowledge` | `enabled`, `max_context_chars`                                     |
-| `prompts`   | `profile`, `use_airecon_knowledge`, `inject_phase_prompts`         |
-| `browser`   | `headless`, `stealth`, `proxy`, `timeout`                          |
-| `workspace` | `base_dir`, `auto_screenshot`, `save_raw_output`                   |
-| `report`    | `default_format`, `include_screenshots`, `cvss_scoring`            |
+| Domain | Typical keys |
+|--------|--------------|
+| `ai` | `primary`, `thinking_provider`, `fallback_chain`, `providers.*` |
+| `docker` | `kali_image`, `auto_build`, `compose_auto_up`, `command_timeout` |
+| `agent` | `max_iterations`, `reflection_interval`, `deep_think_*`, `research_*` |
+| `knowledge` | `enabled`, `max_context_chars` |
+| `prompts` | `profile`, `use_airecon_knowledge`, `inject_phase_prompts` |
+| `workspace` | `base_dir`, `auto_screenshot`, `save_raw_output` |
 
-## Building the Docker Stack
+Config file path: `~/.saber/config.json`
 
-The first time you run SABER, the Kali sandbox image must be built:
+## Tool catalog commands
 
-```bash
-cd docker
-docker compose build kali-sandbox
-```
-
-> This step may take 30–60 minutes depending on your connection speed; the image
-> installs 100+ offensive tools from Kali repositories, Go modules, Python
-> packages (pipx), npm packages, and pre-compiled binaries.
-
-Once built, `saber start` will automatically run `docker compose up -d` if any
-services are not running. To bypass this behaviour:
+Use `saber tools` to inspect and operate tool metadata:
 
 ```bash
-saber start --skip-compose
+saber tools list --source hackingtool
+saber tools search subdomain
+saber tools show subfinder
+saber tools install subfinder
+saber tools run subfinder --args "-d example.com -silent"
+saber tools update subfinder
 ```
 
-## Autonomous Run Mode (`saber run`)
-
-`saber run <target>` now executes in the Docker sandbox by default and aligns
-with the same Compose auto-start flow as `saber start`.
+Dry-run examples:
 
 ```bash
-# Autonomous pentest (Docker sandbox)
-saber run target.com
-
-# With options
-saber run target.com --mode aggressive --max-concurrency 10
-saber run target.com --parallel-agents 3
-saber run target.com --output report.json
-
-# Skip compose auto-up if you already manage containers manually
-saber run target.com --skip-compose
+saber tools install subfinder --dry-run
+saber tools run subfinder --args "-d example.com -silent" --dry-run
 ```
 
-When `docker.compose_auto_up` is enabled, `run` checks Docker and starts the
-stack if required (`docker compose up -d`).
-
-Autonomous `run` mode now follows a fixed pipeline:
-
-`RECON -> ENUM -> ANALYZE -> EXPLOIT -> REPORT`
-
-In `RECON` and `ANALYZE`, cognition hooks can run periodic deep-thinking and
-SearXNG-backed research passes. Control them with:
-
-- `agent.deep_think_enabled` / `agent.deep_think_interval`
-- `agent.research_enabled` / `agent.research_interval` / `agent.research_top_k`
-
-Virtual integrations are available in autonomous mode:
-- `caido_*` tools (proxy history/findings via GraphQL)
-- `searxng_*` tools (OSINT and exploit reference searches)
-
-## Starting SABER
-
-### Textual TUI (Default)
-
-```bash
-saber start --target example.com
-saber start --target example.com --mode RED_TEAM
-saber start --resume <SESSION_ID>
-```
-
-The TUI opens a full-screen interface with:
-- **Engagement state** — session, scope, phase, iteration, recent findings.
-- **Sandbox workspace** — live file tree of the session working directory.
-- **Agent output stream** — real-time tool results and AI responses.
-- **Context buffer** and **checklist** side panels.
-- **Command palette** — press `Ctrl+P` for system commands.
-
-### Plain REPL
-
-```bash
-saber start --target example.com --plain
-```
-
-Provides a line-by-line Rich console without full-screen rendering. Ideal for SSH
-sessions, CI pipelines, or terminal emulators with limited capabilities.
-
-### Meta-Commands (TUI and REPL)
-
-Inside either interface you can type local commands:
-
-| Command                      | Effect                                    |
-|------------------------------|-------------------------------------------|
-| `target https://example.com` | Set the engagement target                 |
-| `mode RED_TEAM`              | Switch operation mode                     |
-| `status`                     | Print session summary                     |
-| `spawn xss on https://…`    | Spawn a specialist sub-agent              |
-| `agents`                     | List running agents                       |
-| `kill <ID>` / `kill all`     | Terminate agents                          |
-| `clear`                      | Clear the output log                      |
-| `exit` / `quit` / `q`       | Save session and exit                     |
-
-Anything that does not match a meta-command is sent to the agent as a
-natural-language objective.
-
-## Administrative Subcommands
-
-These commands work outside the interactive session:
+## Administrative commands
 
 ```bash
 # Sessions
@@ -196,61 +194,58 @@ saber mode set BUG_BOUNTY
 saber phase list
 saber phase jump EXPLOIT
 
-# Workspace
+# Agent lifecycle
+saber agent list
+saber agent kill all
+
+# Workspace and checklist
 saber workspace list
 saber workspace open <SESSION_ID>
-
-# Checklist
 saber checklist generate --target example.com
-
-# Tools catalog (hackingtool + SABER metadata)
-saber tools list --source hackingtool
-saber tools search subdomain
-saber tools show subfinder
-saber tools install subfinder
-saber tools run subfinder --args "-d example.com -silent"
-
-# Preview commands without executing
-saber tools install subfinder --dry-run
-saber tools run subfinder --args "-d example.com -silent" --dry-run
-
-# Configuration
-saber config show
-saber config get ai.primary
-saber config set agent.max_iterations 300
-saber config wizard
 ```
 
-## Keyboard Shortcuts (TUI)
+## Outputs and reports
 
-| Shortcut   | Action              |
-|------------|---------------------|
-| `Ctrl+P`   | Open command palette |
-| `Ctrl+L`   | Clear output log     |
-| `Ctrl+R`   | Refresh HUD panels   |
-| `Ctrl+S`   | Save session to disk |
-| `Ctrl+Q`   | Quit                 |
+Session artifacts are stored in `~/.saber/workspace/<session_id>/`:
 
-## Output and Reports
-
-Session artefacts are stored under `~/.saber/workspace/<session_id>/`:
-
-```
+```text
 <session_id>/
-├── output/          Raw tool output files
-├── scripts/         Generated scripts and payloads
-├── loot/            Extracted data and credentials
-├── screenshots/     Captured screenshots
-├── reports/         Generated reports (Markdown, HTML, PDF)
-└── checklist/       Checklist state
+|- output/       Raw tool outputs
+|- scripts/      Generated scripts/payloads
+|- loot/         Extracted artifacts
+|- screenshots/  Captured screenshots
+|- reports/      Rendered reports
+`- checklist/    Checklist state
 ```
 
-Generate a report at any time:
+Generate report during interactive sessions using the objective prompt:
+
+```text
+generate report
+```
+
+For autonomous runs, provide `--output` to persist a JSON report file.
+
+## Typical end-to-end flow
 
 ```bash
-# Inside the TUI / REPL:
-generate report
+# 1) Configure
+saber config wizard
 
-# Or programmatically via the engine:
-python -c "from saber.report.generator import ReportGenerator; ..."
+# 2) Run an autonomous assessment
+saber run target.com --mode stealth --output run-report.json
+
+# 3) Inspect sessions and artifacts
+saber session list
+saber workspace open <SESSION_ID>
+
+# 4) Continue interactively if needed
+saber start --resume <SESSION_ID>
 ```
+
+## Related docs
+
+- `docs/installation.md`
+- `docs/features.md`
+- `docs/docker.md`
+- `docs/architecture.md`
