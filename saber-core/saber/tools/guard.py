@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import shlex
 import json
-from pathlib import Path
-from datetime import datetime
+import shlex
+from datetime import UTC, datetime
 
 import structlog
 
-from saber.config import ExecutorConfig, SABER_HOME
+from saber.config import SABER_HOME, ExecutorConfig
 
 logger = structlog.get_logger()
 
@@ -42,13 +41,17 @@ class CommandGuard:
             # Validate each part of the structured command
             for part in command:
                 self._validate_string(part)
-            
+
             # Check for blocked executable
             if command:
                 exe = str(command[0]).split("/")[-1]
                 if exe in self.config.blocked_commands:
                     self._audit_block(str(command), "BLOCKED_COMMAND")
-                    raise GuardError(f"Blocked executable: {exe}", "BLOCKED_COMMAND", str(command))
+                    raise GuardError(
+                        f"Blocked executable: {exe}",
+                        "BLOCKED_COMMAND",
+                        str(command),
+                    )
             return True
         else:
             return self._validate_string(command)
@@ -62,13 +65,13 @@ class CommandGuard:
         if "\n" in command:
             safe_lines = True
             for ln in command.splitlines():
-                l = ln.strip()
-                if not l:
+                line_text = ln.strip()
+                if not line_text:
                     continue
                 # allow 'cd /workspace' and 'export KEY=VAL' patterns only
-                if l.startswith("cd ") and "/workspace" in l:
+                if line_text.startswith("cd ") and "/workspace" in line_text:
                     continue
-                if l.startswith("export ") and "=" in l:
+                if line_text.startswith("export ") and "=" in line_text:
                     continue
                 safe_lines = False
                 break
@@ -78,26 +81,31 @@ class CommandGuard:
         # 1. Block command concatenation/nesting in strings
         if any(c in command for c in [";", "&", "|", ">", "<", "$", "`"]):
             self._audit_block(command, "METACHARACTER_DETECTED")
-            raise GuardError("Shell metacharacters detected in command string", "METACHARECTER_DETECTED", command)
+            raise GuardError(
+                "Shell metacharacters detected in command string",
+                "METACHARACTER_DETECTED",
+                command,
+            )
 
         if not self.config.safe_mode:
             return True
 
         # 0. Redirection / Piping Check (Broad check first)
         if any(p in command for p in (">", ">>")):
-             self._check_redirection_safety(command)
+            self._check_redirection_safety(command)
 
         # 1. Split compound commands (&&, ;, ||, |)
         # This is a simplified approach. A full shell parser would be better.
         commands_to_check = []
         import re
+
         # Split by common shell separators but ignore them inside quotes
         # For simplicity, we'll use a regex that handles basic cases
-        chunks = re.split(r'(&&|;|\|\||\|)', command)
-        
+        chunks = re.split(r"(&&|;|\|\||\|)", command)
+
         current_cmd = ""
         for chunk in chunks:
-            if chunk in ('&&', ';', '||', '|'):
+            if chunk in ("&&", ";", "||", "|"):
                 if current_cmd.strip():
                     commands_to_check.append(current_cmd.strip())
                 current_cmd = ""
@@ -117,13 +125,16 @@ class CommandGuard:
             parts = shlex.split(cmd_part)
         except ValueError as exc:
             self._audit_block(cmd_part, "INVALID_SYNTAX")
-            raise GuardError(f"Shell parsing failed: {exc}", "invalid_syntax", cmd_part)
+            raise GuardError(
+                f"Shell parsing failed: {exc}",
+                "invalid_syntax",
+                cmd_part,
+            )
 
         if not parts:
             return
 
         binary = parts[0]
-        args = parts[1:]
 
         # 1. Allowlist Check (if configured)
         if self.config.allowed_tools:
@@ -132,7 +143,7 @@ class CommandGuard:
                 raise GuardError(
                     f"Tool '{binary}' is not in the allowlist",
                     "not_allowed",
-                    cmd_part
+                    cmd_part,
                 )
 
         # 2. Blocklist Check (Binary or nested shell commands)
@@ -141,15 +152,15 @@ class CommandGuard:
             raise GuardError(
                 f"Command '{binary}' is explicitly blocked for safety",
                 "blocked_command",
-                cmd_part
+                cmd_part,
             )
-            
+
         # 3. Nested Shell Check (bash -c, sh -c, etc.)
         if binary in ("bash", "sh", "zsh", "dash", "python", "python3"):
             for i, arg in enumerate(parts):
                 if arg == "-c" and i + 1 < len(parts):
                     # Recursively check the string passed to -c
-                    self.validate(parts[i+1])
+                    self.validate(parts[i + 1])
 
         # 4. Path Protection & Argument Check
         for arg in parts:
@@ -160,36 +171,52 @@ class CommandGuard:
         if arg.startswith("-") or not arg.strip():
             return
 
-        # Handle potential bypasses like /tmp/../etc
-        import os
-        
-        # We check both the raw arg and the normalized version
-        # We assume relative paths are relative to root for worst-case check
-        # or we just normpath the absolute version.
+        # Normalize as POSIX paths because guard rules target shell-style paths,
+        # regardless of host OS path separator semantics.
+        import fnmatch
+        import posixpath
+
+        normalized_arg = arg.replace("\\", "/")
+
+        # Check both direct and root-joined forms to catch traversal patterns
+        # such as ../etc/passwd.
         paths_to_verify = []
-        paths_to_verify.append(os.path.normpath(arg))
-        if not arg.startswith("/"):
-            paths_to_verify.append(os.path.normpath(os.path.join("/", arg)))
+        paths_to_verify.append(posixpath.normpath(normalized_arg))
+        if not normalized_arg.startswith("/"):
+            paths_to_verify.append(
+                posixpath.normpath(posixpath.join("/", normalized_arg))
+            )
 
         for normalized in paths_to_verify:
             for protected in self.config.protected_paths:
-                if protected.strip() == "*": continue
-                
+                protected_norm = posixpath.normpath(protected.replace("\\", "/"))
+                if protected_norm.strip() == "*":
+                    continue
+
                 # Handle glob-like pattern for home dirs
-                if "*" in protected:
-                    import fnmatch
-                    if fnmatch.fnmatch(normalized, protected):
-                         raise GuardError(
-                            f"Access to protected path area '{normalized}' is denied",
-                            "protected_path_pattern",
-                            full_command
-                        )
-                
-                if normalized == protected or normalized.startswith(protected + "/"):
+                if "*" in protected_norm:
+                    candidate = normalized
+                    while True:
+                        if fnmatch.fnmatch(candidate, protected_norm):
+                            raise GuardError(
+                                f"Access to protected path area '{normalized}' is denied",
+                                "protected_path_pattern",
+                                full_command,
+                            )
+
+                        parent = posixpath.dirname(candidate)
+                        if parent == candidate:
+                            break
+                        candidate = parent
+                    continue
+
+                if normalized == protected_norm or normalized.startswith(
+                    protected_norm + "/"
+                ):
                     raise GuardError(
                         f"Access to protected path '{normalized}' is denied",
                         "protected_path",
-                        full_command
+                        full_command,
                     )
 
     def _check_redirection_safety(self, command: str) -> None:
@@ -207,7 +234,11 @@ class CommandGuard:
 
     def _audit_block(self, command: str, reason: str) -> None:
         try:
-            entry = {"ts": datetime.utcnow().isoformat() + "Z", "reason": reason, "command": command}
+            entry = {
+                "ts": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                "reason": reason,
+                "command": command,
+            }
             with open(str(_AUDIT_LOG), "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")
         except Exception:
