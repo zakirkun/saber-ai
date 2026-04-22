@@ -16,9 +16,9 @@ grouped by milestone; priorities may shift based on community feedback.
 | CLI | Session auto-save on TUI crash / SIGINT | Planned |
 | Docker | Optimise Kali image size (multi-stage build, layer squashing) | Planned |
 | Docker | ARM64 (Apple Silicon) build matrix for Kali image | Planned |
-| Host | Native Kali Linux execution without Docker (`saber run`, `LocalExecutor`) | Done |
+| Host | Native execution option via `LocalExecutor` for interactive mode | Done |
 | Host | Tool availability check via `shutil.which` at startup | Done |
-| Host | Autonomous pentest CLI (`saber run target.com`) | Done |
+| Host | In-session autonomous command (`autonomous ...` inside `saber start`) | Done |
 | Docs | API reference auto-generated from docstrings (mkdocs / pdoc) | Planned |
 
 ## Milestone 2 — Enhanced Agent Intelligence
@@ -78,7 +78,7 @@ The following are explicitly out of scope for the foreseeable future:
 
 - **Weaponisation** — SABER will not ship zero-day exploits or attack payloads
   beyond publicly documented PoC references.
-- **Unsupervised offensive operations** — while `saber run` provides autonomous
+- **Unsupervised offensive operations** — while in-session autonomous execution
   execution, it enforces strict safeguards (task limits, depth limits, runtime
   timeouts, and `CommandGuard`). Fully uncontrolled attack mode without any
   safety mechanisms is not supported.

@@ -12,6 +12,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Header, Input, RichLog, Static
 
 from saber_cli.runtime.bootstrap import SaberRuntime, build_saber_runtime
+from saber_cli.runtime.autonomous import AutonomousRunRequest, run_autonomous_in_session
 from saber_cli.runtime.repl_handlers import handle_repl_meta_line
 from saber.tools.sandbox import Sandbox
 from saber_cli.tui.modals.file_explorer import FileExplorerModal
@@ -178,6 +179,10 @@ class SaberApp(App[None]):
             "[dim]Ctrl+P[/dim] command palette · [dim]Ctrl+R[/dim] refresh HUD · "
             "[dim]Ctrl+L[/dim] clear log · [dim]Ctrl+Q[/dim] quit\n"
         )
+        output.write(
+            "[dim]Autonomous in-session:[/dim] "
+            "[bold]autonomous [target] --mode stealth|aggressive[/bold]\n"
+        )
 
         self._seed_aux_panels()
         self.set_interval(4.0, self._tick_dashboard)
@@ -244,6 +249,15 @@ class SaberApp(App[None]):
         if meta.should_quit:
             self.exit()
             return
+        if meta.autonomous_request is not None:
+            self.run_worker(
+                self._run_autonomous_job(meta.autonomous_request),
+                name="autonomous",
+                group="agent",
+                exclusive=True,
+                exit_on_error=False,
+            )
+            return
         if meta.handled:
             self._refresh_dashboard()
             return
@@ -269,6 +283,22 @@ class SaberApp(App[None]):
             self._refresh_dashboard()
         except Exception as exc:
             output.write(f"[bold red]Error: {exc}[/bold red]")
+
+    async def _run_autonomous_job(self, request: AutonomousRunRequest) -> None:
+        output = self.query_one(OutputPanel)
+        if not self._runtime:
+            return
+
+        try:
+            await run_autonomous_in_session(
+                request,
+                session=self._runtime.session,
+                session_mgr=self._runtime.session_mgr,
+                emit=output.write,
+            )
+            self._refresh_dashboard()
+        except Exception as exc:
+            output.write(f"[bold red]Autonomous error: {exc}[/bold red]")
 
     def action_clear(self) -> None:
         self.query_one(OutputPanel).clear_output()

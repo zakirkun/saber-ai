@@ -42,6 +42,8 @@ class OutputPanel(Vertical):
             log.write(f"[magenta]{text}[/magenta]")
         elif text.startswith("[RESEARCH]"):
             log.write(f"[blue]{text}[/blue]")
+        elif text.startswith("[AUTO]"):
+            log.write(f"[bold yellow]{text}[/bold yellow]")
         elif text.startswith("[CMD]"):
             log.write(f"[bold cyan]{text}[/bold cyan]")
         elif text.startswith("[OUT]"):

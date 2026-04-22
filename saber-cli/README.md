@@ -7,7 +7,7 @@ It provides both the full-screen TUI and the command-based REPL/CLI workflow.
 
 - Textual full-screen interface (`saber start` default path).
 - Plain Rich REPL fallback (`saber start --plain`).
-- Autonomous launch command (`saber run <target>`).
+- In-session autonomous workflow via `autonomous` meta-command.
 - Administrative command groups (sessions, modes, phases, agents, workspace,
   checklist, config, and tool catalog).
 
@@ -32,7 +32,8 @@ poetry run saber --version
 
 ```text
 saber start   [--target TARGET] [--mode MODE] [--plain] [--resume ID] [--skip-compose]
-saber run     <target> [--mode stealth|aggressive] [--max-concurrency N] [--parallel-agents N] [--max-tasks N] [--output FILE] [--skip-compose]
+  interactive meta-command:
+  autonomous [target] [--mode stealth|aggressive] [--max-concurrency N] [--parallel-agents N] [--max-tasks N] [--output FILE] [--skip-compose]
 saber tools   list|search|show|install|run|update ...
 saber session list|resume|delete ...
 saber mode    list|set ...
@@ -64,9 +65,14 @@ saber start --resume <SESSION_ID>
 ### Autonomous startup
 
 ```bash
-saber run target.com --mode stealth
-saber run target.com --parallel-agents 3 --output report.json
+saber start --target target.com --plain
+# inside the prompt:
+autonomous --mode stealth
+autonomous --parallel-agents 3 --output report.json
 ```
+
+`--mode stealth` starts in stealth behavior and auto-switches to aggressive at
+the `EXPLOIT` phase. Use `--mode aggressive` to stay aggressive throughout.
 
 ### Tool catalog usage
 
@@ -105,7 +111,7 @@ saber tools run subfinder --args "-d example.com -silent"
 
 ## Docker compose behavior
 
-When `docker.compose_auto_up` is enabled, `saber start` and `saber run` can
+When `docker.compose_auto_up` is enabled, `saber start` can
 auto-check and start the compose stack before launching.
 
 Use `--skip-compose` to bypass compose auto-start when the stack is already

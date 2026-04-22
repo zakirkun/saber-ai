@@ -13,7 +13,7 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import structlog
 
@@ -52,7 +52,21 @@ class AutonomousRunner:
         4. Produce structured report
     """
 
-    def __init__(self, run_config: RunConfig, config: SaberConfig | None = None) -> None:
+    def __init__(
+        self,
+        run_config: RunConfig,
+        config: SaberConfig | None = None,
+        on_output: Callable[[str], Any] | None = None,
+    ) -> None:
+        requested_mode = str(run_config.mode or "").strip().lower()
+        if requested_mode not in {"stealth", "aggressive"}:
+            logger.warning(
+                "invalid_autonomous_mode_fallback",
+                requested=run_config.mode,
+                fallback="stealth",
+            )
+        run_config.mode = "aggressive" if requested_mode == "aggressive" else "stealth"
+
         self.run_config = run_config
         self.config = config or load_config()
         if self.config.executor.type != "container":
@@ -62,6 +76,27 @@ class AutonomousRunner:
         self._agent_reports: list[dict[str, Any]] = []
         self._session_id = f"saber-run-{int(time.time())}"
         self._executor: BaseExecutor | None = None
+        self._on_output = on_output
+        self._last_report: dict[str, Any] | None = None
+
+    def _initial_execution_mode(self) -> str:
+        return "aggressive" if self.run_config.mode == "aggressive" else "stealth"
+
+    def _auto_switch_to_aggressive(self) -> bool:
+        return self.run_config.mode == "stealth"
+
+    @property
+    def last_report(self) -> dict[str, Any] | None:
+        return self._last_report
+
+    def _emit(self, text: str = "") -> None:
+        if self._on_output is not None:
+            try:
+                self._on_output(text)
+                return
+            except Exception:
+                pass
+        print(text)
 
     async def _get_executor(self) -> BaseExecutor:
         if self._executor is None:
@@ -95,6 +130,10 @@ class AutonomousRunner:
         )
         engine.concurrency_limit = max(1, max_concurrency)
         engine.agent_role = role
+        engine.set_execution_mode(
+            self._initial_execution_mode(),
+            auto_switch_to_aggressive=self._auto_switch_to_aggressive(),
+        )
         return engine
 
     async def _execute_parallel(
@@ -283,6 +322,7 @@ class AutonomousRunner:
 
         # — Step 5: Report —
         report = self._build_report(elapsed)
+        self._last_report = report
         self._print_summary(report)
 
         if rc.output_path:
@@ -296,6 +336,31 @@ class AutonomousRunner:
     # -----------------------------------------------------------------------
     # Report generation
     # -----------------------------------------------------------------------
+
+    def _mode_switches_from_history(self, ctx: SharedContext) -> list[dict[str, str]]:
+        switches: list[dict[str, str]] = []
+        for item in ctx.history:
+            if not isinstance(item, dict):
+                continue
+            if item.get("event") != "mode_switch":
+                continue
+            switches.append(
+                {
+                    "from": str(item.get("from", "")),
+                    "to": str(item.get("to", "")),
+                    "phase": str(item.get("phase", "")),
+                    "reason": str(item.get("reason", "")),
+                }
+            )
+        return switches
+
+    def _effective_mode(self, switches: list[dict[str, str]]) -> str:
+        mode = self._initial_execution_mode()
+        for switch in switches:
+            target_mode = str(switch.get("to", "")).strip().lower()
+            if target_mode in {"stealth", "aggressive"}:
+                mode = target_mode
+        return mode
 
     def _build_report(self, elapsed: float) -> dict:
         ctx = self._context
@@ -332,11 +397,14 @@ class AutonomousRunner:
             and item.get("event") == "virtual_tool_result"
             and str(item.get("tool", "")).startswith("searxng_")
         ]
+        mode_switches = self._mode_switches_from_history(ctx)
+        mode_effective = self._effective_mode(mode_switches)
 
         return {
             "meta": {
                 "target": ctx.target,
                 "mode": self.run_config.mode,
+                "mode_effective": mode_effective,
                 "elapsed_seconds": round(elapsed, 1),
                 "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "current_phase": ctx.current_phase.value,
@@ -370,6 +438,7 @@ class AutonomousRunner:
             "cognition": {
                 "deep_thinking": deep_thinking,
                 "research_events": research_events,
+                "mode_switches": mode_switches,
             },
         }
 
@@ -380,25 +449,31 @@ class AutonomousRunner:
         findings = report.get("findings", [])
         cognition = report.get("cognition", {})
 
-        print("\n" + "=" * 60)
-        print("  SABER v2.1 — Autonomous Pentest Report")
-        print("=" * 60)
-        print(f"  Target:     {meta.get('target', 'N/A')}")
-        print(f"  Mode:       {meta.get('mode', 'N/A')}")
-        print(f"  Duration:   {meta.get('elapsed_seconds', 0)}s")
-        print(f"  Endpoints:  {summary.get('endpoints_discovered', 0)}")
-        print(f"  Findings:   {summary.get('findings_count', 0)}")
+        self._emit("\n" + "=" * 60)
+        self._emit("  SABER v2.1 — Autonomous Pentest Report")
+        self._emit("=" * 60)
+        self._emit(f"  Target:     {meta.get('target', 'N/A')}")
+        mode = str(meta.get("mode", "N/A"))
+        mode_effective = str(meta.get("mode_effective", mode))
+        mode_line = f"{mode} -> {mode_effective}" if mode_effective != mode else mode
+        self._emit(f"  Mode:       {mode_line}")
+        self._emit(f"  Duration:   {meta.get('elapsed_seconds', 0)}s")
+        self._emit(f"  Endpoints:  {summary.get('endpoints_discovered', 0)}")
+        self._emit(f"  Findings:   {summary.get('findings_count', 0)}")
         agents = report.get("agents", [])
         if isinstance(agents, list) and agents:
-            print(f"  Agents:     {len(agents)}")
+            self._emit(f"  Agents:     {len(agents)}")
         history = phases.get("history", [])
         if history:
-            print(f"  Phases:     {' -> '.join(history)}")
+            self._emit(f"  Phases:     {' -> '.join(history)}")
         if isinstance(cognition, dict):
             deep = cognition.get("deep_thinking", [])
             if isinstance(deep, list) and deep:
-                print(f"  DeepThink:  {len(deep)} note(s)")
-        print("-" * 60)
+                self._emit(f"  DeepThink:  {len(deep)} note(s)")
+            mode_switches = cognition.get("mode_switches", [])
+            if isinstance(mode_switches, list) and mode_switches:
+                self._emit(f"  ModeSwitch: {len(mode_switches)}")
+        self._emit("-" * 60)
 
         if isinstance(cognition, dict):
             deep = cognition.get("deep_thinking", [])
@@ -411,10 +486,10 @@ class AutonomousRunner:
                     if len(summary_line) > 90:
                         summary_line = summary_line[:89] + "…"
                     if summary_line:
-                        print(f"  [THINK:{phase:7s}] {summary_line}")
+                        self._emit(f"  [THINK:{phase:7s}] {summary_line}")
 
             if isinstance(deep, list) and deep:
-                print("-" * 60)
+                self._emit("-" * 60)
 
         if isinstance(agents, list) and len(agents) > 1:
             for agent in agents:
@@ -425,38 +500,38 @@ class AutonomousRunner:
                 idx = int(agent.get("agent", -1))
                 findings_count = int(agent.get("findings", 0))
                 endpoints_count = int(agent.get("endpoints", 0))
-                print(
+                self._emit(
                     f"  [agent-{idx:02d}] role={role:8s} status={status:9s} "
                     f"findings={findings_count:3d} endpoints={endpoints_count:3d}"
                 )
 
-            print("-" * 60)
+            self._emit("-" * 60)
 
         phase_stats = phases.get("stats", {})
         for phase_name in phases.get("order", []):
             stat = phase_stats.get(phase_name)
             if not stat:
                 continue
-            print(
+            self._emit(
                 f"  [{phase_name:7s}] queued={stat.get('queued', 0):3d} "
                 f"executed={stat.get('executed', 0):3d} "
                 f"findings={stat.get('findings', 0):3d}"
             )
 
         if phase_stats:
-            print("-" * 60)
+            self._emit("-" * 60)
 
         if findings:
             sev_order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
             for f in sorted(findings, key=lambda x: sev_order.get(x["severity"], 5)):
                 sev = f["severity"].upper()
-                print(f"  [{sev:8s}] {f['id']} — {f['title'][:50]}")
-                print(f"             Target: {f['target']}")
-                print(f"             Tool:   {f['tool']}")
-                print()
+                self._emit(f"  [{sev:8s}] {f['id']} — {f['title'][:50]}")
+                self._emit(f"             Target: {f['target']}")
+                self._emit(f"             Tool:   {f['tool']}")
+                self._emit()
         else:
-            print("  No findings discovered.")
+            self._emit("  No findings discovered.")
 
-        print("=" * 60 + "\n")
+        self._emit("=" * 60 + "\n")
 
 

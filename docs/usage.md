@@ -17,7 +17,9 @@ Use this when you want to steer decisions in real time through the TUI/REPL.
 ### Autonomous workflow (task-driven)
 
 ```bash
-saber run example.com --mode stealth --output report.json
+saber start --target example.com --plain
+# inside the prompt:
+autonomous --mode stealth --output report.json
 ```
 
 Use this for automated execution with structured phase progression.
@@ -70,6 +72,7 @@ Inside TUI/REPL, these commands are handled locally:
 |---------|--------|
 | `target https://example.com` | Set current engagement target |
 | `mode RED_TEAM` | Switch operation mode |
+| `autonomous [target] ...` | Launch autonomous run and merge results into current session |
 | `status` | Print session summary |
 | `spawn xss on https://...` | Spawn a specialist agent |
 | `agents` | List active agents |
@@ -79,16 +82,16 @@ Inside TUI/REPL, these commands are handled locally:
 
 Any non-meta input is treated as a natural-language objective.
 
-## `saber run` (autonomous)
+## `autonomous` (in-session autonomous workflow)
 
-`saber run <target>` executes the autonomous engine and currently enforces the
-container execution path.
+Inside `saber start` (TUI or plain REPL), use the local `autonomous` meta-command
+to launch autonomous workflow against the current or provided target.
 
 ### Common options
 
 | Option | Description |
 |--------|-------------|
-| `--mode`, `-m` | Autonomous mode: `stealth` or `aggressive` |
+| `--mode`, `-m` | `stealth` (auto-switches to aggressive at `EXPLOIT`) or `aggressive` |
 | `--max-concurrency`, `-c` | Max worker concurrency |
 | `--parallel-agents`, `-p` | Number of parallel autonomous agents |
 | `--max-tasks` | Global task cap |
@@ -98,10 +101,13 @@ container execution path.
 ### Examples
 
 ```bash
-saber run target.com
-saber run target.com --mode aggressive --max-concurrency 10
-saber run target.com --parallel-agents 3 --output report.json
+autonomous
+autonomous target.com --mode aggressive --max-concurrency 10
+autonomous target.com --parallel-agents 3 --output report.json
 ```
+
+`stealth` begins conservatively, then auto-escalates to aggressive behavior at
+the `EXPLOIT` phase.
 
 ### Autonomous phase pipeline
 
@@ -119,8 +125,8 @@ RECON/ANALYZE can run periodic cognition and research enrichment:
 
 ## Compose auto-start behavior
 
-When `docker.compose_auto_up` is enabled, both `start` and `run` can check and
-start the Docker stack before execution.
+When `docker.compose_auto_up` is enabled, `saber start` can check and start the
+Docker stack before autonomous execution.
 
 Use `--skip-compose` when you intentionally manage stack lifecycle yourself.
 
@@ -232,14 +238,17 @@ For autonomous runs, provide `--output` to persist a JSON report file.
 # 1) Configure
 saber config wizard
 
-# 2) Run an autonomous assessment
-saber run target.com --mode stealth --output run-report.json
+# 2) Start interactive mode
+saber start --target target.com --plain
 
-# 3) Inspect sessions and artifacts
+# 3) In prompt, run autonomous assessment
+autonomous --mode stealth --output run-report.json
+
+# 4) Inspect sessions and artifacts
 saber session list
 saber workspace open <SESSION_ID>
 
-# 4) Continue interactively if needed
+# 5) Continue interactively if needed
 saber start --resume <SESSION_ID>
 ```
 

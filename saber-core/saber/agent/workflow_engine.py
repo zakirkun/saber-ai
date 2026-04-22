@@ -177,6 +177,10 @@ class DynamicWorkflowEngine:
         self._searxng: SearXNGClient | None = None
         self._router: AIRouter | None = None
 
+        # Autonomous execution-mode policy (runner can override).
+        self.execution_mode = "stealth"
+        self._auto_switch_to_aggressive = True
+
     # -----------------------------------------------------------------------
     # Phase helpers
     # -----------------------------------------------------------------------
@@ -235,6 +239,71 @@ class DynamicWorkflowEngine:
             return True
         return phase in allow
 
+    @staticmethod
+    def _normalize_execution_mode(mode: str | None) -> str:
+        raw = str(mode or "stealth").strip().lower()
+        return "aggressive" if raw == "aggressive" else "stealth"
+
+    def set_execution_mode(
+        self,
+        mode: str,
+        *,
+        auto_switch_to_aggressive: bool,
+    ) -> None:
+        self.execution_mode = self._normalize_execution_mode(mode)
+        self._auto_switch_to_aggressive = bool(auto_switch_to_aggressive)
+
+    def _is_aggressive_mode(self) -> bool:
+        return self.execution_mode == "aggressive"
+
+    def _mode_scaled_value(self, *, stealth: int, aggressive: int) -> int:
+        return aggressive if self._is_aggressive_mode() else stealth
+
+    def _switch_execution_mode(
+        self,
+        new_mode: str,
+        *,
+        reason: str,
+        phase: AutonomousPhase,
+    ) -> None:
+        old_mode = self.execution_mode
+        normalized_new = self._normalize_execution_mode(new_mode)
+        if normalized_new == old_mode:
+            return
+
+        self.execution_mode = normalized_new
+        elapsed = round(time.time() - self._start_time, 2) if self._start_time else 0.0
+        self.context.history.append(
+            {
+                "event": "mode_switch",
+                "from": old_mode,
+                "to": normalized_new,
+                "phase": phase.value,
+                "reason": reason,
+                "elapsed_seconds": elapsed,
+            }
+        )
+        logger.info(
+            "execution_mode_switched",
+            old_mode=old_mode,
+            new_mode=normalized_new,
+            phase=phase.value,
+            reason=reason,
+        )
+
+    def _maybe_auto_switch_mode(self, phase: AutonomousPhase) -> None:
+        if not self._auto_switch_to_aggressive:
+            return
+        if phase != AutonomousPhase.EXPLOIT:
+            return
+        if self.execution_mode == "aggressive":
+            return
+        self._switch_execution_mode(
+            "aggressive",
+            reason="phase_transition",
+            phase=phase,
+        )
+
     def _config_obj(self) -> SaberConfig | None:
         if isinstance(self.config, SaberConfig):
             return self.config
@@ -281,6 +350,7 @@ class DynamicWorkflowEngine:
             "Provide a concise tactical plan for the current autonomous phase.\n"
             f"Phase: {phase.value}\n"
             f"Target: {initial_target}\n"
+            f"Execution mode: {self.execution_mode}\n"
             f"Endpoints discovered: {len(self.context.endpoints)}\n"
             f"Findings count: {len(self.context.findings)}\n"
             f"Recent tech hints: {list(self.context.tech_stack)[:8]}\n\n"
@@ -293,7 +363,7 @@ class DynamicWorkflowEngine:
                 {
                     "target": initial_target,
                     "phase": phase.value,
-                    "mode": "autonomous",
+                    "mode": self.execution_mode,
                     "endpoints": len(self.context.endpoints),
                     "findings": len(self.context.findings),
                 },
@@ -749,8 +819,12 @@ class DynamicWorkflowEngine:
             "httpx": "-u {target} -json -silent",
             "nuclei": "-u {target} -jsonl -silent",
             "katana": "-u {target} -silent -d 3",
-            "ppmap": "--scan {target} --no-crawl",
-            "nmap": "-sV -T4 {target}",
+            "ppmap": (
+                "--scan-full {target}"
+                if self._is_aggressive_mode()
+                else "--scan {target} --no-crawl"
+            ),
+            "nmap": "-sV -T4 {target}" if self._is_aggressive_mode() else "-sV -T2 {target}",
             "curl": "-sI {target}",
         }
 
@@ -996,7 +1070,7 @@ class DynamicWorkflowEngine:
                     phase=phase,
                     context={
                         "query": self._host_for_target(initial_target),
-                        "num": 15,
+                        "num": self._mode_scaled_value(stealth=12, aggressive=20),
                     },
                 )
             return
@@ -1029,7 +1103,8 @@ class DynamicWorkflowEngine:
             targets = sorted(self.context.endpoints)
             if not targets:
                 targets = [initial_target]
-            for endpoint in targets[:25]:
+            analyze_cap = self._mode_scaled_value(stealth=15, aggressive=35)
+            for endpoint in targets[:analyze_cap]:
                 await self.add_task(
                     "analysis_nuclei_scan",
                     endpoint,
@@ -1048,7 +1123,7 @@ class DynamicWorkflowEngine:
                     phase=phase,
                     context={
                         "query": f'"{host}" web security vulnerability analysis',
-                        "num": 10,
+                        "num": self._mode_scaled_value(stealth=8, aggressive=15),
                     },
                 )
 
@@ -1063,7 +1138,7 @@ class DynamicWorkflowEngine:
                     context={
                         "params": {
                             "filter": f'req.host.eq:"{host}"',
-                            "limit": 50,
+                            "limit": self._mode_scaled_value(stealth=30, aggressive=80),
                         }
                     },
                 )
@@ -1073,7 +1148,11 @@ class DynamicWorkflowEngine:
                     "caido_get_findings",
                     TaskPriority.LOW,
                     phase=phase,
-                    context={"params": {"limit": 50}},
+                    context={
+                        "params": {
+                            "limit": self._mode_scaled_value(stealth=30, aggressive=80)
+                        }
+                    },
                 )
             return
 
@@ -1081,7 +1160,8 @@ class DynamicWorkflowEngine:
             param_targets = sorted(ep for ep in self.context.endpoints if "?" in ep)
             if not param_targets:
                 param_targets = sorted(self.context.endpoints)
-            for endpoint in param_targets[:25]:
+            exploit_cap = self._mode_scaled_value(stealth=12, aggressive=30)
+            for endpoint in param_targets[:exploit_cap]:
                 await self.add_task(
                     "exploit_ppmap_scan",
                     endpoint,
@@ -1095,7 +1175,8 @@ class DynamicWorkflowEngine:
                 for finding in self.context.findings
                 if finding.severity.lower() in {"critical", "high"}
             }
-            for endpoint in sorted(high_targets)[:20]:
+            validate_cap = self._mode_scaled_value(stealth=10, aggressive=25)
+            for endpoint in sorted(high_targets)[:validate_cap]:
                 await self.add_task(
                     "exploit_validation",
                     endpoint,
@@ -1118,7 +1199,10 @@ class DynamicWorkflowEngine:
                     "searxng_exploit_search",
                     TaskPriority.MEDIUM,
                     phase=phase,
-                    context={"query": exploit_query, "num": 10},
+                    context={
+                        "query": exploit_query,
+                        "num": self._mode_scaled_value(stealth=8, aggressive=15),
+                    },
                 )
             return
 
@@ -1148,6 +1232,14 @@ class DynamicWorkflowEngine:
         self._running = True
         self._start_time = time.time()
         self.context.target = initial_target
+        self.context.history.append(
+            {
+                "event": "mode_set",
+                "mode": self.execution_mode,
+                "auto_switch_to_aggressive": self._auto_switch_to_aggressive,
+                "elapsed_seconds": 0.0,
+            }
+        )
 
         logger.info(
             "engine_starting",
@@ -1156,6 +1248,8 @@ class DynamicWorkflowEngine:
             max_depth=self.limits.max_depth,
             max_runtime=self.limits.max_runtime,
             concurrency=self.concurrency_limit,
+            execution_mode=self.execution_mode,
+            auto_switch_to_aggressive=self._auto_switch_to_aggressive,
             phase_order=[phase.value for phase in self.phase_order],
         )
 
@@ -1176,6 +1270,7 @@ class DynamicWorkflowEngine:
                     continue
 
                 self._set_phase(phase)
+                self._maybe_auto_switch_mode(phase)
                 phase_started_at = time.time()
 
                 await self._run_phase_deep_think(phase, initial_target)
@@ -1203,6 +1298,7 @@ class DynamicWorkflowEngine:
                     {
                         "event": "phase_complete",
                         "phase": phase.value,
+                        "mode": self.execution_mode,
                         "duration_seconds": round(time.time() - phase_started_at, 2),
                         "queued": stats.queued if stats else 0,
                         "executed": stats.executed if stats else 0,

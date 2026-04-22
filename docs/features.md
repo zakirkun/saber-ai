@@ -7,7 +7,7 @@ terminal experience. This page summarizes the platform capabilities by domain.
 
 | Area | Capability | Description |
 |------|------------|-------------|
-| Execution modes | Interactive and autonomous | `saber start` for guided sessions, `saber run` for autonomous workflows |
+| Execution modes | Interactive and autonomous | `saber start` for guided sessions plus in-session `autonomous` runs |
 | Workflow model | Phase-aware progression | Structured lifecycle: `RECON -> ENUM -> ANALYZE -> EXPLOIT -> REPORT` |
 | AI orchestration | Multi-provider routing | Supports Anthropic, OpenAI, Gemini, Groq, Ollama, and xAI with fallback chains |
 | Runtime | Docker-first sandboxing | Kali container for tool execution, plus companion services via Compose |

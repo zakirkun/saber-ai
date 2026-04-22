@@ -115,17 +115,20 @@ saber start --target example.com --plain
 Sanity test autonomous startup:
 
 ```bash
-saber run example.com --mode stealth --output report.json
+saber start --target example.com --plain
+# inside the prompt:
+autonomous --mode stealth --output report.json
 ```
 
 ## 8) Optional: skip compose auto-start
 
-By default, `saber start` and `saber run` can auto-start Docker Compose when
+By default, `saber start` can auto-start Docker Compose when
 `docker.compose_auto_up` is enabled in config. If you manage containers manually:
 
 ```bash
 saber start --target example.com --skip-compose
-saber run example.com --skip-compose
+# inside the prompt:
+autonomous --skip-compose
 ```
 
 ## Troubleshooting

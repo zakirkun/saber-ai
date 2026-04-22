@@ -6,17 +6,17 @@ import typer
 from rich.console import Console
 
 from saber_cli.banner import print_banner
-
-_main_console = Console()
 from saber_cli.commands.agent import agent_app
 from saber_cli.commands.checklist import checklist_app
 from saber_cli.commands.config import config_app
 from saber_cli.commands.mode import mode_app
 from saber_cli.commands.phase import phase_app
 from saber_cli.commands.session import session_app
-from saber_cli.commands.start import start, run
+from saber_cli.commands.start import start
 from saber_cli.commands.tools import tools_app
 from saber_cli.commands.workspace import workspace_app
+
+_main_console = Console()
 
 app = typer.Typer(
     name="saber",
@@ -26,7 +26,6 @@ app = typer.Typer(
 )
 
 app.command("start")(start)
-app.command("run")(run)
 app.add_typer(session_app, name="session", help="Manage sessions")
 app.add_typer(mode_app, name="mode", help="Operation modes")
 app.add_typer(phase_app, name="phase", help="Pentest phases")
@@ -58,6 +57,10 @@ def main(
         _main_console.print(
             "[dim]Primary UI is Textual — run[/dim] [bold green]saber start[/bold green] "
             "[dim](use[/dim] [bold]saber start --plain[/bold] [dim]for a simple REPL).[/dim]"
+        )
+        _main_console.print(
+            "[dim]Autonomous in-session:[/dim] "
+            "[bold]autonomous [target] --mode stealth|aggressive[/bold]"
         )
         _main_console.print(
             "[dim]Subcommands:[/dim] session, mode, phase, agent, checklist, workspace, "

@@ -16,6 +16,8 @@ HINTS = [
     "take screenshot of <url>",
     "generate report",
     "status",
+    "autonomous --mode stealth",
+    "autonomous <target> --mode aggressive",
     "target https://example.com",
     "mode RED_TEAM",
     "exit",
@@ -49,7 +51,7 @@ class InputPanel(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Static(
-            "Enter an objective or shell-style meta command (target, mode, status, spawn, …)",
+            "Enter an objective or meta command (target, mode, autonomous, status, spawn, …)",
             id="hint",
         )
         yield Input(placeholder="Objective or command… ", id="command-input")
@@ -59,7 +61,7 @@ class InputPanel(Vertical):
         text = event.value.lower()
         if not text:
             hint_widget.update(
-                "Enter an objective or shell-style meta command (target, mode, status, spawn, …)"
+                "Enter an objective or meta command (target, mode, autonomous, status, spawn, …)"
             )
             return
 

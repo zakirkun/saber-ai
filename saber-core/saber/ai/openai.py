@@ -8,9 +8,9 @@ from typing import Any, AsyncIterator
 import structlog
 
 from saber.ai.base import (
+    Action,
     AIProvider,
     AIResponse,
-    Action,
     Message,
     PlanResult,
     ThinkingResult,
@@ -43,6 +43,94 @@ class OpenAIProvider(AIProvider):
 
             self._client = AsyncOpenAI(api_key=self.config.api_key)
         return self._client
+
+    @staticmethod
+    def _messages_to_responses_input(messages: list[Message]) -> list[dict[str, str]]:
+        input_items: list[dict[str, str]] = []
+        for m in messages:
+            role = m.role if m.role in ("user", "assistant", "system", "developer") else "user"
+            if not (m.content or "").strip() and not m.tool_results:
+                continue
+            input_items.append({"role": role, "content": m.content or ""})
+
+        if not input_items:
+            input_items.append({"role": "user", "content": ""})
+        return input_items
+
+    @staticmethod
+    def _tools_to_responses_tools(tools: list[Tool]) -> list[dict[str, Any]]:
+        return [
+            {
+                "type": "function",
+                "name": t.name,
+                "description": t.description,
+                "parameters": t.parameters,
+                # Responses function tools are strict by default. Keep prior non-strict behavior.
+                "strict": False,
+            }
+            for t in tools
+        ]
+
+    @staticmethod
+    def _item_get(item: Any, key: str, default: Any = None) -> Any:
+        if isinstance(item, dict):
+            return item.get(key, default)
+        return getattr(item, key, default)
+
+    def _parse_tool_calls(self, response: Any) -> list[dict[str, Any]]:
+        tool_calls: list[dict[str, Any]] = []
+        for item in getattr(response, "output", []) or []:
+            if self._item_get(item, "type", "") != "function_call":
+                continue
+
+            raw_arguments = self._item_get(item, "arguments", "{}")
+            arguments: dict[str, Any] = {}
+            if isinstance(raw_arguments, str):
+                try:
+                    parsed_arguments = json.loads(raw_arguments)
+                    if isinstance(parsed_arguments, dict):
+                        arguments = parsed_arguments
+                except json.JSONDecodeError:
+                    arguments = {}
+            elif isinstance(raw_arguments, dict):
+                arguments = raw_arguments
+
+            tool_calls.append(
+                {
+                    "name": self._item_get(item, "name", ""),
+                    "arguments": arguments,
+                    "id": self._item_get(item, "call_id", self._item_get(item, "id", ""))
+                    or "",
+                }
+            )
+
+        return tool_calls
+
+    @staticmethod
+    def _finish_reason_from_response(
+        response: Any,
+        tool_calls: list[dict[str, Any]],
+    ) -> str:
+        if tool_calls:
+            return "tool_calls"
+
+        status = getattr(response, "status", "") or ""
+        if status == "completed":
+            return "stop"
+
+        if status == "incomplete":
+            details = getattr(response, "incomplete_details", None)
+            reason = getattr(details, "reason", "") if details is not None else ""
+            if reason == "max_output_tokens":
+                return "length"
+            if reason:
+                return reason
+            return "incomplete"
+
+        if (getattr(response, "output_text", "") or "") and not status:
+            return "stop"
+
+        return status
 
     async def think(self, prompt: str, context: dict[str, Any]) -> ThinkingResult:
         formatted = format_thinking_prompt(prompt, context)
@@ -88,71 +176,55 @@ class OpenAIProvider(AIProvider):
     ) -> AIResponse:
         client = self._get_client()
 
-        api_messages = [{"role": m.role, "content": m.content} for m in messages]
-
         kwargs: dict[str, Any] = {
             "model": self.config.model,
-            "max_tokens": self.config.max_tokens,
-            "messages": api_messages,
+            "max_output_tokens": self.config.max_tokens,
+            "input": self._messages_to_responses_input(messages),
         }
 
         if tools:
-            kwargs["tools"] = [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": t.name,
-                        "description": t.description,
-                        "parameters": t.parameters,
-                    },
-                }
-                for t in tools
-            ]
+            kwargs["tools"] = self._tools_to_responses_tools(tools)
 
-        response = await client.chat.completions.create(**kwargs)
-        choice = response.choices[0]
+        response = await client.responses.create(**kwargs)
+        tool_calls = self._parse_tool_calls(response)
 
-        tool_calls: list[dict[str, Any]] = []
-        if choice.message.tool_calls:
-            for tc in choice.message.tool_calls:
-                tool_calls.append({
-                    "name": tc.function.name,
-                    "arguments": json.loads(tc.function.arguments),
-                    "id": tc.id,
-                })
+        usage = getattr(response, "usage", None)
+        tokens_used = getattr(usage, "total_tokens", 0) if usage is not None else 0
 
         return AIResponse(
-            content=choice.message.content or "",
+            content=getattr(response, "output_text", "") or "",
             tool_calls=tool_calls,
             provider=self.name,
             model=self.config.model,
-            tokens_used=response.usage.total_tokens if response.usage else 0,
-            finish_reason=choice.finish_reason or "",
+            tokens_used=tokens_used,
+            finish_reason=self._finish_reason_from_response(response, tool_calls),
         )
 
     async def stream(self, messages: list[Message]) -> AsyncIterator[str]:
         client = self._get_client()
-        api_messages = [{"role": m.role, "content": m.content} for m in messages]
 
-        stream = await client.chat.completions.create(
+        stream = await client.responses.create(
             model=self.config.model,
-            max_tokens=self.config.max_tokens,
-            messages=api_messages,
+            max_output_tokens=self.config.max_tokens,
+            input=self._messages_to_responses_input(messages),
             stream=True,
         )
-        async for chunk in stream:
-            if chunk.choices and chunk.choices[0].delta.content:
-                yield chunk.choices[0].delta.content
+        async for event in stream:
+            if getattr(event, "type", "") != "response.output_text.delta":
+                continue
+            delta = getattr(event, "delta", "")
+            if delta:
+                yield delta
 
     async def health_check(self) -> bool:
         try:
             client = self._get_client()
-            resp = await client.chat.completions.create(
+            resp = await client.responses.create(
                 model=self.config.model,
-                max_tokens=16,
-                messages=[{"role": "user", "content": "ping"}],
+                max_output_tokens=16,
+                input=[{"role": "user", "content": "ping"}],
             )
-            return bool(resp.choices)
+            return bool(getattr(resp, "id", None))
         except Exception as exc:
             logger.warning("openai_health_check_failed", error=str(exc))
             return False

@@ -114,8 +114,7 @@ This eliminates the Docker overhead and uses tools already present in the system
 PATH.
 
 ```bash
-saber run target.com                      # Uses host tools directly
-saber start --target example.com --plain  # REPL mode, same host execution
+saber start --target example.com --plain  # Uses host tools when executor.type=host
 ```
 
 | Feature | Docker Mode | Host Mode |
@@ -124,7 +123,7 @@ saber start --target example.com --plain  # REPL mode, same host execution
 | Tool installation | Automatic (in image) | Manual (system packages) |
 | Execution isolation | Container sandbox | Host process |
 | Best for | Non-Kali systems | Kali Linux operators |
-| CLI command | `saber start` | `saber run` |
+| CLI command | `saber start` | `saber start` |
 | Tool availability | Fixed (image-bundled) | Dynamic (`shutil.which` check) |
 
 ## Data Flow

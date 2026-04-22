@@ -14,7 +14,7 @@ workflows from one workspace.
 
 ## Features
 
-- Dual operating model: interactive (`saber start`) and autonomous (`saber run`) flows.
+- Interactive-first workflow with in-session autonomous execution via `saber start`.
 - Phase-aware engine with guided workflow transitions (`RECON -> ENUM -> ANALYZE -> EXPLOIT -> REPORT`).
 - Multi-provider AI routing with fallback chains (Anthropic, OpenAI, Gemini, Groq, Ollama, xAI).
 - Docker-first execution stack with a Kali sandbox and companion services (Caido, SearXNG, ChromaDB).
@@ -105,23 +105,24 @@ saber start --target example.com --plain
 
 # Resume a session
 saber start --resume <SESSION_ID>
+
+# From inside the interactive prompt, launch autonomous workflow
+autonomous --mode stealth
+autonomous example.com --mode aggressive --parallel-agents 3 --output report.json
 ```
 
-### Autonomous mode (`saber run`)
+In autonomous mode, `stealth` starts conservatively and auto-switches to
+aggressive behavior at `EXPLOIT`.
 
-```bash
-saber run example.com --mode stealth
-saber run example.com --mode aggressive --parallel-agents 3 --output report.json
-```
-
-When `docker.compose_auto_up` is enabled (default), both `start` and `run` can
+When `docker.compose_auto_up` is enabled (default), `saber start` can
 auto-check and start the Compose stack unless `--skip-compose` is passed.
 
 ## CLI Reference
 
 ```text
 saber start   [--target TARGET] [--mode MODE] [--plain] [--resume ID] [--skip-compose]
-saber run     <target> [--mode stealth|aggressive] [--max-concurrency N] [--parallel-agents N] [--max-tasks N] [--output FILE] [--skip-compose]
+  interactive meta-command:
+  autonomous [target] [--mode stealth|aggressive] [--max-concurrency N] [--parallel-agents N] [--max-tasks N] [--output FILE] [--skip-compose]
 saber tools   list|search|show|install|run|update ...
 saber session list|resume|delete ...
 saber mode    list|set ...

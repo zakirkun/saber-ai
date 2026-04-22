@@ -109,6 +109,26 @@ async def test_autonomous_phase_order_progression() -> None:
 
 
 @pytest.mark.asyncio
+async def test_autonomous_stealth_auto_switches_on_exploit_phase() -> None:
+    engine = DynamicWorkflowEngine(
+        config=object(),
+        executor=FakeExecutor(),
+        tool_registry=FakeToolRegistry(),
+    )
+    engine.set_execution_mode("stealth", auto_switch_to_aggressive=True)
+    engine.limits = ExecutionLimits(max_tasks=200, max_depth=6, max_runtime=20)
+    engine.concurrency_limit = 2
+
+    ctx = await engine.run("example.com")
+
+    switches = [e for e in ctx.history if e.get("event") == "mode_switch"]
+    assert switches
+    assert switches[0]["from"] == "stealth"
+    assert switches[0]["to"] == "aggressive"
+    assert switches[0]["phase"] == "EXPLOIT"
+
+
+@pytest.mark.asyncio
 async def test_future_phase_tasks_are_deferred() -> None:
     engine = DynamicWorkflowEngine(
         config=object(),
@@ -148,6 +168,15 @@ def test_autonomous_report_includes_phase_metadata() -> None:
             "summary": "Focus on subdomain intelligence and endpoint expansion.",
         }
     )
+    ctx.history.append(
+        {
+            "event": "mode_switch",
+            "from": "stealth",
+            "to": "aggressive",
+            "phase": "EXPLOIT",
+            "reason": "phase_transition",
+        }
+    )
 
     runner._context = ctx
     report = runner._build_report(elapsed=1.7)
@@ -156,6 +185,8 @@ def test_autonomous_report_includes_phase_metadata() -> None:
     assert report["phases"]["history"] == [phase.value for phase in PHASE_ORDER]
     assert report["phases"]["stats"]["ANALYZE"]["executed"] == 2
     assert report["cognition"]["deep_thinking"][0]["phase"] == "RECON"
+    assert report["meta"]["mode_effective"] == "aggressive"
+    assert report["cognition"]["mode_switches"][0]["phase"] == "EXPLOIT"
 
 
 def test_autonomous_runner_forces_container_executor() -> None:
@@ -164,3 +195,8 @@ def test_autonomous_runner_forces_container_executor() -> None:
 
     runner = AutonomousRunner(RunConfig(target="example.com"), config=cfg)
     assert runner.config.executor.type == "container"
+
+
+def test_autonomous_runner_invalid_mode_defaults_to_stealth() -> None:
+    runner = AutonomousRunner(RunConfig(target="example.com", mode="invalid"))
+    assert runner.run_config.mode == "stealth"

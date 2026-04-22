@@ -62,7 +62,7 @@ the shell's PATH configuration.
 
 ### Automatic (Recommended)
 
-`saber start` and `saber run` automatically detect and start the Compose stack
+`saber start` automatically detects and starts the Compose stack
 before launching. It works as follows:
 
 1. Resolves the Compose file: environment variable `SABER_DOCKER_COMPOSE`, then
@@ -73,7 +73,7 @@ before launching. It works as follows:
    services (`docker compose ps --status running`).
 4. If any services are missing, runs `docker compose up -d`.
 
-To bypass: `saber start --skip-compose` or `saber run <target> --skip-compose`.
+To bypass: `saber start --skip-compose`.
 
 ### Manual
 
